@@ -215,7 +215,7 @@ in
     ];
     loader = {
       systemd-boot.enable = true;
-      systemd-boot.configurationLimit = 2;
+      systemd-boot.configurationLimit = 20;
       efi.canTouchEfiVariables = true;
     };
     initrd = {
