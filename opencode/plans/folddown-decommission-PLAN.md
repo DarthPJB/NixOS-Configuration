@@ -4,6 +4,10 @@
 **Frozen reference:** `jb/phase-C` @ `a555af0` — tag `last-known-good-2026-11-28`
 **Doctrine:** [`documentation/folddown-and-transit.md`](../../documentation/folddown-and-transit.md)
 **Status:** ACTIVE — Gate 0 may proceed; Gates 1–2 blocked on O-1 / O-2.
+**Progress (2026-11-28):** 0.1–0.3 complete — tag pushed; bundle created at
+`/speed-storage/bargman-tech/folddown-2026-11-28/` and clone/`fsck` verified;
+`flake.lock` + `goldens/` copied with SHA256SUMS. Second physical offline copy
+outstanding.
 
 > **Prime rule:** preserve before mutate. No host is powered down, no service
 > retired, and no storage is wiped until the data it holds is copied and
