@@ -34,12 +34,13 @@ Consolidated reference for operational procedures, security model, and secret ma
 
 ---
 
-## Fold-Down Runbook (2026-11-28, LDR-001 D-13/D-14)
+## Fold-Down Runbook (2026-11-28, LDR-001 D-13/D-14/D-15)
 
 > **ACTIVE.** Minimal scenario: **`pillar-of-autum` + `display-1` +
 > `cortex-alpha` + `terminal-zero`**. `LINDA` is the primary compute host and
-> last-stand virtualiser (on demand); `local-nas` // `remote-worker` are the
-> seed pair, optional under worst-case load. Full doctrine and open decisions:
+> last-stand virtualiser (on demand); `pillar-of-autum` // `remote-worker` are
+> the live pair, and `local-nas` becomes the data/telemetry black box. Full
+> doctrine and open decisions:
 > [`documentation/folddown-and-transit.md`](./folddown-and-transit.md).
 > Frozen reference: `jb/phase-C` @ `a555af0`; work runs on
 > `folddown/decommission`. **No deploys or golden regeneration on the frozen
@@ -50,12 +51,12 @@ Consolidated reference for operational procedures, security model, and secret ma
 | System | Role in the minimum | Low-power posture |
 |---|---|---|
 | `cortex-alpha` | LAN router/NAT/firewall, DHCP/DNS, WireGuard hub | Mobile-data WAN fallback; local DNS cache; low TTL |
-| `pillar-of-autum` | Local web gateway, TLS/ACME, LiteLLM **control**, Open-WebUI | No local inference; small service caps |
+| `pillar-of-autum` | Local web gateway, TLS/ACME, LiteLLM **control**, Open-WebUI, **Prometheus/Grafana** | No local inference; Prometheus `:9090`, retention cap |
 | `display-1` | Minimal display/kiosk/console | Lowest-power display path |
 | `terminal-zero` | Operator fallback computing/console | On-demand; local console before WAN |
 | `LINDA` | Inference/heavy compute, last-stand virtualiser, VM/data estate | **On demand** — no autostart model loads or heavy VMs |
 | `remote-worker` | Offsite web/ACME pair; may subsume or be subsumed by pillar | Optional under low bandwidth |
-| `local-nas` | Storage/forge/monitoring | **Optional** in worst case; data duplicated |
+| `local-nas` | **Black box** of data and telemetry; storage/forge optional | Powered down after Gate 0 verification; disks retained intact |
 
 ### Low-power / low-bandwidth rules
 
@@ -67,33 +68,44 @@ Consolidated reference for operational procedures, security model, and secret ma
   external DNS dependency.
 - Disable or slow rclone syncs, Prometheus scrapes, Grafana, CI runners, print,
   ARM builds, and model pulls during the minimal window.
+- Prometheus runs on pillar at `:9090` (LiteLLM owns `:8080`) with a
+  retention/size cap; local-nas stays off.
 - Respect the data cap (O-9); stage updates/archives deliberately; compress.
 - Power profile, idle disk spin-down, unused radios/GPU off, display blanking.
 - Local console on `display-1`/`terminal-zero` must work without LAN or WAN.
 
 ### Gate order — do not reorder
 
-1. **Gate 0 — Preserve.** Tag/bundle the repo; verify key custody; export
-   Nextcloud and MinIO/B2 archives; pull `gaming-host-1` final backups. Verify
-   with `rclone check` before disabling any upload timer.
-2. **Gate 1 — Minimal set.** Prepare `cortex-alpha` (including mobile-data WAN),
-   `pillar-of-autum` (gateway + LiteLLM control + Open-WebUI), `display-1`, and
-   `terminal-zero`. Validate with `LINDA` and `local-nas` powered off.
-3. **Gate 2 — Compute consolidation.** Move inference/heavy processing to
+1. **Gate 0 — Preserve and verify.** Tag/bundle the repo; verify key custody;
+   export Nextcloud and MinIO/B2 archives; verify backup integrity with
+   `rclone check` and checksum manifests; pull `gaming-host-1` final backups;
+   inventory the local-nas telemetry (Prometheus TSDB, Grafana DB). Stop
+   uploads only after verification.
+2. **Gate 1 — Minimal set and monitoring.** Prepare `cortex-alpha` (including
+   mobile-data WAN), `pillar-of-autum` (gateway + LiteLLM control + Open-WebUI
+   + **Prometheus/Grafana**), `display-1`, and `terminal-zero`. Move Prometheus
+   to pillar `:9090`; verify monitoring works without local-nas.
+3. **Gate 2 — local-nas black box.** After Gate 0 verification and Gate 1
+   monitoring cutover, power down `local-nas`; retain disks/arrays as the data
+   and telemetry black box. Do not wipe or repurpose. Resolve O-4 first if
+   Gitea/LDAP must survive.
+4. **Gate 3 — Compute consolidation.** Move inference/heavy processing to
    `LINDA`; move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`;
    release `alpha-three` after cutover; retain LINDA’s VM estate.
-4. **Gate 3 — Pair.** Establish `pillar-of-autum` // `remote-worker` ingress;
+5. **Gate 4 — Pair.** Establish `pillar-of-autum` // `remote-worker` ingress;
    decide subsumption direction (O-10).
-5. **Gate 4 — Late terminations.** `remote-builder` at the end of the
+6. **Gate 5 — Late terminations.** `remote-builder` at the end of the
    ≥ 1-month window; `gaming-host-1` after backup verification; `alpha-one`
    mothball/release; `terminal-nx-01` release after data preservation.
-6. **Gate 5 — Clean.** Remove stale DDNS records; revoke tokens; wipe disks
+7. **Gate 6 — Clean.** Remove stale DDNS records; revoke tokens; wipe disks
    before disposal; record the final seed manifest.
 
 ### Acceptance tests
 
 - With only the four minimum systems powered: LAN DHCP/DNS, WireGuard, internal
-  web UI, and local console all work.
+  web UI, local console, and monitoring (pillar) all work.
+- With `local-nas` powered off: Prometheus/Grafana continue; missing local-nas
+  targets are expected, not alerts.
 - With `LINDA` added: inference and the last-stand VM start on demand.
 - With the WAN removed: cortex fails over to mobile data; internal services
   remain reachable; cert renewals defer cleanly.
@@ -101,7 +113,8 @@ Consolidated reference for operational procedures, security model, and secret ma
   within their timeouts.
 
 **Do not:** cancel Backblaze B2 (paid up; offsite copy), delete machine
-configs/topology/goldens from the frozen branch, or run `nix flake update`.
+configs/topology/goldens from the frozen branch, run `nix flake update`, or
+wipe/repurpose `local-nas` — it is the data/telemetry black box.
 Maintenance schedule above is **suspended** for the duration of the fold-down.
 
 ---
@@ -233,7 +246,7 @@ nix run .#secrix edit secrets/existing_file -- -i ~/.ssh/id_ed25519
 | `secrets/rclone-b2-config-file` | rclone B2 offsite config | active — consumed by `topology/local-nas.json` B2 replication targets. **B2 is paid up and retained as the offsite copy during fold-down (D-13).** |
 | `secrets/b2_master_sync_token` | Backblaze B2 master application key | **Held in reserve (intentional, user decision 2026-10-05)** — not referenced by config today; retained for future use (e.g. bucket lifecycle management, account-level tooling). Do NOT delete as "orphan". |
 | `secrets/github_org_runner_token`, `secrets/github_runner_token*`, `secrets/gitlab-PAT-token` | CI runner registration | **Late termination (≥ 1 month, D-13)** — revoke after `remote-builder` retirement. |
-| `secrets/general-xai-key`, `secrets/openrouter-*`, `secrets/litellm-openai-env`, `secrets/*-openCODE-token` | LLM/API credentials | **Review and revoke** during fold-down; not required by the seed pair. |
+| `secrets/general-xai-key`, `secrets/openrouter-*`, `secrets/litellm-openai-env`, `secrets/*-openCODE-token` | LLM/API credentials | **Review and revoke** during fold-down; not required by the live pair. |
 | `secrets/cache-priv-key` | cache signing key (in-house cache; harmonia, ex-nix-serve) | active — `services/nix-cache-serve.nix` |
 | `secrets/gandi_dns01_token` | Gandi DNS-01 ACME | active |
 | `secrets/public_keys/wireguard/wg_*_pub` | WireGuard public keys | active |

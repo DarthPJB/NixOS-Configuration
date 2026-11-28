@@ -11,7 +11,7 @@ project planning (see opencode/plans/), deployments (see documentation/operation
 (architecture, recreation doctrine, backup strategy) and the living plan at
 opencode/plans/windows-gpu-passthrough-PLAN.md.
 
-> ## FLEET FOLD-DOWN — 2026-11-28 (LDR-001 D-13/D-14)
+> ## FLEET FOLD-DOWN — 2026-11-28 (LDR-001 D-13/D-14/D-15)
 >
 > Economic fold-down is **ACTIVE**. `jb/phase-C` @ `a555af0` is the **frozen
 > last-known-good** reference; its documentation was merged to `main`, and all
@@ -20,17 +20,20 @@ opencode/plans/windows-gpu-passthrough-PLAN.md.
 >
 > **Minimal scenario:** `pillar-of-autum` + `display-1` + `cortex-alpha` +
 > `terminal-zero`. `LINDA` is the **primary compute host and last-stand
-> virtualiser** (on demand); `local-nas` // `remote-worker` are the seed pair,
-> optional under worst-case load. `pillar-of-autum` becomes the primary local
-> web gateway (all non-inference roles); `cortex-alpha` remains the LAN gateway
+> virtualiser** (on demand); `pillar-of-autum` // `remote-worker` are the live
+> pair, with `local-nas` becoming a data/telemetry black box. `pillar-of-autum`
+> becomes the primary local web gateway (all non-inference roles);
+> `cortex-alpha` remains the LAN gateway
 > router with a mobile-data WAN fallback. `alpha-three`, `terminal-nx-01`,
 > `gaming-host-1`, and `alpha-one` are release/mothball candidates. Nextcloud
 > data is archived with a duplicate; Backblaze B2 is paid up and retained;
-> `remote-builder` cache/runners are late termination (≥ 1 month); `hyperhyper`
-> remains viable. Low-power/low-bandwidth operation is a design requirement.
-> Doctrine and open decisions: `documentation/folddown-and-transit.md`. Current
-> plans (`phase4-portout`, Windows GPU passthrough, Fabrication Forge) are
-> **PAUSED**.
+> **Prometheus/Grafana move to `pillar-of-autum`** (`:9090`/`:3101`), and
+> **`local-nas` becomes a powered-down black box of data and telemetry** after
+> backup integrity verification. `remote-builder` cache/runners are late
+> termination (≥ 1 month); `hyperhyper` remains viable. Low-power/low-bandwidth
+> operation is a design requirement. Doctrine and open decisions:
+> `documentation/folddown-and-transit.md`. Current plans (`phase4-portout`,
+> Windows GPU passthrough, Fabrication Forge) are **PAUSED**.
 
 ## Current Issues — 2026-11-28 (fold-down)
 
@@ -39,7 +42,7 @@ not further extraction. The four-system minimum is `pillar-of-autum` +
 `display-1` + `cortex-alpha` + `terminal-zero`; heavy compute moves to `LINDA`;
 `pillar-of-autum` is the local web gateway; `cortex-alpha` stays the LAN router.
 Everything else is archived, powered down, or late-terminated. Open decisions
-O-1…O-11 in `documentation/folddown-and-transit.md` gate the order.
+O-1…O-13 in `documentation/folddown-and-transit.md` gate the order.
 
 
 **Boundary program COMPLETE.** The mayo split (`opencode/plans/mayo-split-PLAN.md`,
@@ -263,10 +266,12 @@ storage-array, display-0 — preserved in `flake.nix` `dormantConfigurations` fo
 goldens, excluded from `nixosConfigurations` to prevent accidental deployment).
 **22 golden files** in `goldens/`: 20 machine goldens (x86-bootstrap has none)
 plus `ci.json` and `bargman-greeter-vm.json`.
-**Fold-down state (2026-11-28, D-13/D-14):** minimal set is `pillar-of-autum`
-+ `display-1` + `cortex-alpha` + `terminal-zero`; `LINDA` is retained as primary
-compute and last-stand virtualiser (on demand); `local-nas` // `remote-worker`
-are the seed pair, optional under worst-case load. `alpha-one` is offline;
+**Fold-down state (2026-11-28, D-13/D-14/D-15):** minimal set is
+`pillar-of-autum` + `display-1` + `cortex-alpha` + `terminal-zero`; `LINDA` is
+retained as primary compute and last-stand virtualiser (on demand);
+`pillar-of-autum` // `remote-worker` are the live pair; monitoring moves to
+`pillar-of-autum`, and `local-nas` becomes a powered-down data/telemetry black
+box after backup verification. `alpha-one` is offline;
 `alpha-three`, `terminal-nx-01`, `gaming-host-1`, and `alpha-one` are
 release/mothball candidates. Machine configs, topology, and goldens stay in-tree
 as the frozen rebuild blueprint — they are not deleted during decommissioning.

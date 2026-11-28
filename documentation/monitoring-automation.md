@@ -1,16 +1,18 @@
 # Monitoring Automation
 
-> **SUSPENDED (2026-11-28, LDR-001 D-13).** Prometheus/Grafana remain on
-> `local-nas` while it is the onsite seed; targets on decommissioned hosts will
-> disappear. Keep the inventory as the pre-fold-down record; do not treat
-> missing targets as incidents during decommissioning.
+> **TRANSITIONING (2026-11-28, LDR-001 D-15).** Prometheus/Grafana move from
+> `local-nas` to **`pillar-of-autum`** (Prometheus `:9090`, Grafana `:3101`,
+> retention cap). `local-nas` becomes a powered-down **black box of data and
+> telemetry** after backup verification. Targets on decommissioned hosts will
+> disappear; keep the inventory as the pre-fold-down record and do not treat
+> missing targets as incidents.
 
 **Scope:** How Grafana dashboards and the Prometheus monitoring inventory are
 generated from topology + evaluated config, and what remains to automate.
-**Status:** Phase 1 complete, deployed and verified on `local-nas`. Phase 2 is
-future work (see below).
-**Last verified:** 2026-09-25 — 9 generated dashboards provisioned from the
-Nix store, all `provisioned`, legacy DB state clean.
+**Status:** Phase 1 complete; transitioning from `local-nas` to
+`pillar-of-autum` (D-15). Phase 2 is future work.
+**Last verified:** 2026-09-25 (local-nas) — 9 generated dashboards provisioned
+from the Nix store, all `provisioned`, legacy DB state clean.
 
 ---
 
