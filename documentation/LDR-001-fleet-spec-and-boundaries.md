@@ -182,7 +182,7 @@ Severity: **critical / major / minor**. Status: **open** (needs user call or wor
 | F-43 | **Prometheus/Grafana run on `local-nas`**, the highest-power storage host; monitoring must move before local-nas is mothballed | major | open — D-15, Gate 1 |
 | F-44 | `services/prometheus.nix` hardcodes Grafana `http_addr = "10.88.127.3"`; moving the stack requires parameterising the listen address | major | open — implementation detail |
 | F-45 | Prometheus module uses port **8080**, which collides with LiteLLM on pillar; use **9090** (vhost/topology change) | major | open — O-12 |
-| F-46 | Prometheus retention is **`0d` (unlimited)** with ~39,785 head series; pillar needs a retention/size cap or periodic export | major | open — O-12 |
+| F-46 | Prometheus retention is **`0d` (unlimited)** with ~39,785 head series; measured 2026-11-28 at `/var/lib/prometheus2/data`: **2.4 GiB**, 23 blocks, WAL 209 MiB; pillar needs a retention/size cap or periodic export | major | open — O-12 |
 | F-47 | `local-nas` holds historical Prometheus/Grafana telemetry; the black-box ruling requires preserving it in place unless O-13 copies it | major | open — O-13 |
 
 **Superseded/moot:** vLLM-era pending items (Qwen3.8 CPU testing, Phase 6.3) — see `archive/`.

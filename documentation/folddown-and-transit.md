@@ -37,7 +37,7 @@ minimum is the four-system set (§3.1); heavy compute is on demand on `LINDA`.
 | D-13.12 | **`pillar-of-autum` subsumes all non-inference roles** and becomes the **primary local web gateway**, paired with `remote-worker`; later one may subsume the other (§7 O-10). |
 | D-13.13 | **`cortex-alpha` remains the local LAN gateway router**; a **mobile-data WAN** fallback may be required in the worst case. |
 | D-13.14 | **Low-power / low-bandwidth operation** is a design requirement for the local systems, not an afterthought. |
-| D-15 | **Monitoring reroute and local-nas black box (2026-11-28).** Prometheus/Grafana move off `local-nas` to **`pillar-of-autum`** (recommended; `remote-builder` only as a temporary fallback). After backup integrity is verified, `local-nas` is **mothballed as a black box of data and telemetry** — powered down, disks/arrays retained, not wiped or repurposed. Historical telemetry stays on the black box; new metrics start on pillar unless a TSDB copy is explicitly requested. |
+| D-15 | **Monitoring reroute and local-nas black box (2026-11-28).** Prometheus/Grafana move off `local-nas` to **`pillar-of-autum`** (recommended; `remote-builder` only as a temporary fallback). After backup integrity is verified, `local-nas` is **mothballed as a black box of data and telemetry** — powered down, disks/arrays retained, not wiped or repurposed. Historical telemetry stays on the black box; new metrics start on pillar unless a TSDB copy is explicitly requested. Measured 2026-11-28: `/var/lib/prometheus2/data` is **2.4 GiB** (23 blocks; WAL 209 MiB) on local-nas root ext4, plus 103 MiB Grafana state. |
 
 ## 3. Target shape
 

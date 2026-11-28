@@ -35,6 +35,13 @@ outstanding.
 | 0.10 | Inventory `local-nas` telemetry (Prometheus TSDB, Grafana DB, sizes) | inventory committed without secrets |
 | 0.11 | Stop upload timers only after 0.6–0.10 pass | no further B2 writes except deliberate archive refresh |
 
+**Measured 2026-11-28 (`deploy@local-nas -p 1108`):** Prometheus TSDB is at
+`/var/lib/prometheus2/data` — **2.4 GiB / 2,566,778,509 bytes**, 23 blocks,
+WAL 209 MiB, `chunks_head` 20 MiB; earliest block 2026-11-12T18:00Z, latest
+2026-11-28T02:08Z. Grafana state `/var/lib/grafana` is 103 MiB. Both live on
+`/dev/sdd1` (ext4, 212 GB total, 39 GB used, 162 GB free) — **not** on the ZFS
+pools and **not** in B2/MinIO backups.
+
 **Destination convention:** `/bulk-storage/NAS-ARCHIVE/ARCHIVE/nextcloud` and
 `…/b2-minio-backup` (bind-mounted archive pool). Confirm free space first:
 `zfs list -o name,used,avail bulk-storage archive`.
