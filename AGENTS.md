@@ -11,7 +11,29 @@ project planning (see opencode/plans/), deployments (see documentation/operation
 (architecture, recreation doctrine, backup strategy) and the living plan at
 opencode/plans/windows-gpu-passthrough-PLAN.md.
 
-## Current Issues — 2026-11-12
+> ## FLEET FOLD-DOWN — 2026-11-28 (LDR-001 D-13)
+>
+> Economic fold-down is **ACTIVE**. `jb/phase-C` @ `a555af0` is the **frozen
+> last-known-good** reference; its documentation was merged to `main`, and all
+> decommissioning proceeds on `folddown/decommission`. **No deploys, no
+> `nix flake update`, no golden regeneration** on the frozen revision.
+>
+> Target: the onsite–offsite pair **`local-nas` // `remote-worker`**. Final
+> local shutdown: **`LINDA`, `terminal-nx-01`, `terminal-zero`,
+> `cortex-alpha`** (`alpha-one` already offline). Nextcloud data is archived
+> with a duplicate on `local-nas`; Backblaze B2 is paid up and retained as the
+> offsite copy; `remote-builder` cache/runners are late termination (≥ 1
+> month); `hyperhyper` remains viable. Doctrine and open decisions:
+> `documentation/folddown-and-transit.md`. Current plans (`phase4-portout`,
+> Windows GPU passthrough, Fabrication Forge) are **PAUSED**.
+
+## Current Issues — 2026-11-28 (fold-down)
+
+**Fold-down supersedes the Phase 4 frontier.** The target is the minimal seed,
+not further extraction. Essential services move to `local-nas` // `remote-worker`;
+everything else is archived, powered down, or late-terminated. Open decisions
+O-1…O-8 in `documentation/folddown-and-transit.md` gate the shutdown order.
+
 
 **Boundary program COMPLETE.** The mayo split (`opencode/plans/mayo-split-PLAN.md`,
 Gates A/B/C/3b) and the secret-sauce phase (`opencode/plans/secret-sauce-PLAN.md`,
@@ -20,15 +42,15 @@ R1–R3) are done and merged: the shared engines live in public library repos �
 holds only Secret-Sauce, and the D-10/D-11/D-12 structure checks enforce it.
 LDR-001 D-01…D-12 all resolved.
 
-**Current frontier: Phase 4** — machine-repo roll-out + service port-outs
+**PAUSED — Phase 4** — machine-repo roll-out + service port-outs
 (LDR-001 §4.4 P4→P5). Run document: `opencode/plans/phase4-portout-PLAN.md`
-(**open rulings R-4a…R-4e — next machine, Gitea/AI targets, child CI shape**).
-Standing tracks alongside it: Fabrication Forge / Gitea
-(`documentation/gitea-fabrication-forge.md` — now also a P4 port-out
-candidate), backup/offsite (topology `backup` keys + B2 replication), and the
-deferred overlord-iii client-side WireGuard migration.
+(open rulings R-4a…R-4e are deferred). Standing tracks alongside it —
+Fabrication Forge / Gitea (`documentation/gitea-fabrication-forge.md`),
+backup/offsite (topology `backup` keys + B2 replication), and the deferred
+overlord-iii client-side WireGuard migration — are **suspended** by the
+fold-down.
 
-**LINDA Windows GPU passthrough restoration (active, awaiting user):** the
+**PAUSED — LINDA Windows GPU passthrough restoration:** the
 `win-11-gaming-base` VM (GTX 1050 + ASMedia USB passthrough, Looking Glass,
 Scream) is being restored using the prior working stack — fully declarative
 (NixOS br0 networking + NixVirt domain/networks, NOT the platonic VMs
@@ -234,6 +256,11 @@ storage-array, display-0 — preserved in `flake.nix` `dormantConfigurations` fo
 goldens, excluded from `nixosConfigurations` to prevent accidental deployment).
 **22 golden files** in `goldens/`: 20 machine goldens (x86-bootstrap has none)
 plus `ci.json` and `bargman-greeter-vm.json`.
+**Fold-down state (2026-11-28, D-13):** `alpha-one` is offline; `LINDA`,
+`terminal-nx-01`, `terminal-zero`, and `cortex-alpha` are final local shutdown;
+`local-nas` // `remote-worker` are the retained onsite–offsite pair. Machine
+configs, topology, and goldens stay in-tree as the frozen rebuild blueprint —
+they are not deleted during decommissioning.
 **Unmanaged fleet member:** `cluster-box` — external passthrough from the
 `Malayalam` flake (owned and operated by dlyon on GitLab; John88 holds
 architectural authority only). Not covered by topology transforms, golden tests,
@@ -604,6 +631,10 @@ curl -s http://10.88.127.88:11434/api/show -d '{"name":"qwen3.6:27b"}' | jq '.mo
 ---
 
 ## Deployment Flow
+
+> **SUSPENDED (2026-11-28, D-13).** Do not deploy during the fold-down. The
+> flow below applies only to a future re-raise, on a user-authorised branch.
+
 1. Run golden test: `nix run .#validate-goldens -- <machine>`
 2. Verify WireGuard keys exist: `ls secrets/public_keys/wireguard/wg_*_pub`
 3. Check for warnings in nix eval output

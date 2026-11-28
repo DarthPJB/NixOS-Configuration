@@ -1,5 +1,12 @@
 # NixOS-Configuration
 
+> **FOLD-DOWN IN PROGRESS — 2026-11-28.** The fleet is being reduced to the
+> minimal seed for transit: onsite–offsite pair `local-nas` // `remote-worker`.
+> `jb/phase-C` @ `a555af0` is the frozen last-known-good rebuild blueprint.
+> No deploys, no flake updates, no golden regeneration on the frozen revision.
+> See [`documentation/folddown-and-transit.md`](documentation/folddown-and-transit.md)
+> and LDR-001 D-13. Current plans are paused.
+
 My personal NixOS-Configuration, including public keys.
 
 

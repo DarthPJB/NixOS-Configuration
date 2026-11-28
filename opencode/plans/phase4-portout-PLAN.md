@@ -1,6 +1,9 @@
 # Phase 4 — Machine Repos & Service Port-Out — Run Document
 
-> **Status:** ACTIVE — discussion draft. Open rulings (§5) gate execution.
+> **Status:** **PAUSED (2026-11-28, LDR-001 D-13 economic fold-down).** Open
+> rulings R-4a…R-4e are deferred; the fleet is being reduced to the
+> `local-nas` // `remote-worker` seed pair. This document is retained as the
+> pre-fold-down design record; do not execute during decommissioning.
 > **Owner:** John88 / USS-Voyager (Janeway)
 > **Date:** 2026-11-12
 > **Predecessors:** `mayo-split-PLAN.md` (P1/P2 ✅), `structure-checks-PLAN.md`

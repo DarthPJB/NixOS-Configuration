@@ -137,6 +137,21 @@ These practices are strictly prohibited in this repository:
 5. Validate: `nix run .#validate-goldens --option builders '' -- <machine>`
 6. First deploy via LAN IP, then switch to WireGuard
 
+### Fold-Down / Frozen-Branch Protocol (2026-11-28, LDR-001 D-13)
+
+`jb/phase-C` @ `a555af0` is the **frozen last-known-good**. Documentation was
+merged to `main`; decommissioning proceeds on `folddown/decommission`.
+
+- **Do not** deploy, run `nix flake update`, or regenerate goldens on the frozen
+  revision.
+- **Do not** delete machine directories, topology files, or goldens — the frozen
+  revision must still evaluate and pass its structure checks.
+- The frozen revision is the rebuild blueprint; a re-raise starts from it on a
+  new branch, with `topology/*` edited for the new WAN/DDNS/WireGuard endpoint.
+- Decommissioning changes that alter evaluation are intentional and carry
+  user-authorised goldens.
+- Doctrine and gates: [`folddown-and-transit.md`](./folddown-and-transit.md).
+
 ### Deployment
 
 ```bash

@@ -1,5 +1,10 @@
 # Topology Generator Architecture
 
+> **FOLD-DOWN NOTE (2026-11-28, LDR-001 D-13).** The frozen `topology/*.json`
+> set describes the pre-fold-down fleet. It is the rebuild blueprint, not a live
+> deployment target. Re-raise requires re-deriving coordinates for the new
+> WAN/DDNS/WireGuard endpoint. See `documentation/folddown-and-transit.md`.
+
 ## Overview
 
 The topology system transforms JSON configuration files into NixOS config attrsets using pure generators. This is the two-layer architecture: topology JSON is the single source of truth, generators are pure functions, and machine configs provide user-specific overlays.

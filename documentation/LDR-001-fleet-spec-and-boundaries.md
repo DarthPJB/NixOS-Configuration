@@ -1,16 +1,16 @@
 # LDR-001 — Fleet Spec, Tracks & Architecture Boundaries
 
 **Type:** Living Decision Record (one living document — corrections in place, never forked)
-**Version:** 1.5
-**Date:** 2026-11-12
+**Version:** 1.6
+**Date:** 2026-11-28
 **Author:** USS-Voyager (Captain), for user QA review
-**Status:** **D-01 … D-12 ALL RESOLVED** (D-01…D-07 user rulings 2026-10-05; D-08
-staging/production doctrine 2026-11-04; D-09…D-11 mayo-split/structure 2026-11-11;
-D-12 secret-sauce 2026-11-12). Target architecture captured (§4 —
-enterprise orchestration design). **P1–P3 of the migration programme complete**
-(mayo toolkit, gaming-host-1 extraction, nix-github-ci); **current phase: P4**
-(`opencode/plans/phase4-portout-PLAN.md` — open rulings R-4a…R-4e). Non-blocking
-design questions remain (Q-01, Q-02; Q-03 answered by D-08, Q-04 by D-12).
+**Status:** **D-01 … D-13 RESOLVED** (D-01…D-07 2026-10-05; D-08 staging/production
+2026-11-04; D-09…D-11 mayo-split/structure 2026-11-11; D-12 secret-sauce
+2026-11-12; **D-13 economic fold-down 2026-11-28**). **Fold-down is ACTIVE:**
+`jb/phase-C` @ `a555af0` is the frozen last-known-good; decommissioning proceeds
+on `folddown/decommission`. **P4 is PAUSED**; P1–P3 remain complete. Open
+sub-decisions of D-13 are O-1…O-8 in `documentation/folddown-and-transit.md`.
+Non-blocking design questions remain (Q-01, Q-02; Q-03 answered by D-08, Q-04 by D-12).
 
 Registers: **R\*** = resolved fact · **F\*** = finding/fault · **D-\*** = decision · **R-F\*** = remediation action
 
@@ -94,6 +94,26 @@ boundary for parent-side validation. Implementation follows in the `lib` toolkit
 
 ---
 
+### 2.4 ACTIVE — Economic fold-down (2026-11-28, D-13)
+
+**Trigger:** economic conditions; fold the homelab to the minimal seed required
+for transit. The frozen reference is `jb/phase-C` @ `a555af0`; documentation was
+merged to `main`, and decommissioning proceeds on `folddown/decommission`. All
+prior tracks are paused or suspended.
+
+| Item | Ruling |
+|---|---|
+| Seed pair | `local-nas` (onsite) // `remote-worker` (offsite) |
+| Nextcloud | data archived; duplicate on `local-nas`; B2 retained (paid up) |
+| Remote cache/runners | late termination, ≥ 1 month |
+| Final local shutdown | `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha` (`alpha-one` already offline) |
+| Fallback computing | adapt `terminal-zero` **or** upgrade `display-1` (O-2) |
+| Client sites | contractual advisory pending |
+| `hyperhyper` | viable near future |
+
+Doctrine, service matrix, and open decisions O-1…O-8:
+`documentation/folddown-and-transit.md`.
+
 ## 3. Known Faults Register — FOR USER REVIEW
 
 Severity: **critical / major / minor**. Status: **open** (needs user call or work),
@@ -143,6 +163,14 @@ Severity: **critical / major / minor**. Status: **open** (needs user call or wor
 | F-33 | `topology/gaming-host-1.json` embeds `backup.configFile = "../secrets/rclone-config-file"` — a secret **path** inside the schema payload; wrong boundary for P1 schema contract | minor | **resolved (Step 3):** the tolerant `resolveBackupPaths` fallback is now the **single mayo implementation** (absent path → absolute string, deferred to the parent's secrix override; present path → `builtins.path` copy as before — proven inert by deep-equality over all 32 hosts). The *path-in-schema* design question remains P1 scope. |
 | F-34 | **7 machine goldens are stale on `gh`/`glab`** — commit `213e030` added both to `environments/code.nix` (imported by alpha-one, alpha-two, alpha-three, LINDA, storage-array, terminal-nx-01, terminal-zero) without regenerating goldens; each differs by exactly 2 lines | major | **resolved (2026-11-11, user authorisation)** — all 7 regenerated after verifying each delta was exactly the two `gh`/`glab` addition lines (six machines: `gh-2.102.0`/`glab-1.99.0`; LINDA: `gh-2.97.0`/`glab-1.111.0` from its own nixpkgs); fleet sweep 20/20. Pre-existing status had been reproduced on a pristine `ce41010` worktree before any mayo-split change. |
 | F-35 | ~~**Private mayo input needs credentials to fetch** — `mayo.url = git+https://github.com/Bargman-Tech/mayo.git` resolves on machines with local git credentials/netrc; nix has no `access-tokens` entry configured~~ | major | **resolved (2026-11-11)** — mayo made **public** (user ruling, the original intention), so the input fetches anonymously like any other github input; no CI `access-tokens`/netrc provisioning required. |
+
+| F-36 | **Provider/subscription inventory is not recorded in-repo** — hosts, domains, mail, B2, API credits; costs cannot be audited from the tree | major | open — D-13; record in operations-runbooks |
+| F-37 | **B2 is Nextcloud's primary object store** (`nextcloud-darthpjb`), not just an offsite copy; cancellation or loss of the bucket destroys Nextcloud data | critical | open — Gate 0: export + verify to `local-nas` before any B2 change |
+| F-38 | **`cortex-alpha` is the WAN gateway + WireGuard hub**, not only a host; shutdown severs the onsite–offsite pair unless NAT/DNS/WG are replaced | critical | open — O-1 |
+| F-39 | **Fallback computing is unresolved** — `terminal-zero` re-task vs `display-1` upgrade; both are shutdown-adjacent | major | open — O-2 |
+| F-40 | **Client-site contracts** (`csfinancialconsulting.com`, `csfincon.us`) unknown; `remote-worker` scope depends on advisory | major | open — O-6 |
+| F-41 | **LINDA data/VM migration capacity** — ~1.4 TB irreplaceable plus 0.24 TB VM estate must land on `local-nas` before shutdown | major | open — Gate 2 |
+| F-42 | **`hyperhyper` is external to this flake** (100+ cores / 1 TB RAM); ownership and billing are not recorded | minor | open — O-5/O-8 |
 
 **Superseded/moot:** vLLM-era pending items (Qwen3.8 CPU testing, Phase 6.3) — see `archive/`.
 
@@ -270,7 +298,10 @@ Phased, deliberate (Phase Discipline). Service definitions port out slowly.
 
 ## 7. Close
 
-**Version 1.3 — 2026-10-05.**
+**Version 1.6 — 2026-11-28.**
+**Next action:** documentation merged; create `folddown/decommission` and execute
+Gate 0 (preserve/export) after O-1 and O-2 are ruled. See
+`documentation/folddown-and-transit.md`.
 
 ### Decisions resolved (user rulings, 2026-10-05)
 
@@ -288,6 +319,8 @@ Phased, deliberate (Phase Discipline). Service definitions port out slowly.
 | **D-10** | **Shared topology engine (mayo-split Step 3, user rulings 2026-11-09 / complete 2026-11-10).** The topology engine — `mktopology`, `mkRegistry`, `mkHostsEntries`, all nine `gen*` generators, `validate`/`utils`, `rclone-target`, and the unified `mkKnownHosts` — lives **only** in `github.com/Bargman-Tech/mayo` and is consumed by both flakes as a **flake input** (`import "${mayo.lib}/…"`; modules via `self.inputs.mayo.lib`). **No repository vendors these files** — the child's `lib/` was deleted and the parent's copy removed (GATE C, goldens byte-identical fleet-wide). Mayo carries no inputs: each consumer supplies `lib` and the repo-relative seams (`topologyDir`, `repoRoot`, `pubKeyDir`). Scope rulings: extract as-is first; the wrapped API (C1 `topology_library.nix` façade) is sequenced after as Step 3b. Mayo is **public** since 2026-11-11 (D-09) — the input fetches anonymously, so the earlier private-fetch concern (F-35) is closed. See `opencode/plans/mayo-split-PLAN.md`. |
 | **D-11** | **Structure assurance as nix flake checks (2026-11-11).** The structure-assurance methods are enforced as `checks."x86_64-linux"` in the consuming repos, not as documentation. Lint scripts live in **`mayo:lib/mayo/lints/`** (Mayo layer, reached via `mayoLib.lints.*` — mayo stays input-free; checks are wired where they bind): `layer-boundary` (Ketchup ↔ Mayo never import each other — split-readiness), `api-freeze` (consumers touch only `topology_library.nix` / `mayo_library.nix`; bare `${mayo.lib}` directory refs allowed), `anti-vendor` (mayo-owned files never reappear under `lib/` — D-10), `d08-lint` (machine repos: no ciphertext, no `age -d`, `secrets/` fileless, no root escapes — D-08). Eval-time asserts: `split-ready` (layer APIs resolve from consumer seams alone) and `known-hosts-identity` (D-08 clause 6: every wired machine holds the full canonical `mkKnownHosts` set; extras allowed; bootstrap/minimal/test/external machines excluded — `arm-bootstrap`, `beta-one`, `bargman-greeter-vm`, `cluster-box`, `x86-bootstrap`). **Execution semantics (critical):** `nix flake check` only *builds* its checks — a bare `writeShellApplication` check never runs its lint. All executable checks are `writeShellApplication` apps wrapped in `runCommand` (`mkLintCheck`) so violations fail the build; eval asserts use `throw` at evaluation. `checks.deadnix` was fixed accordingly; `golden-validation` remains app/CI-invoked (impure, cannot run sandboxed). Plan: `opencode/plans/structure-checks-PLAN.md`. |
 | **D-12** | **Secret-Sauce boundary — CI extraction, dashboard extraction, orphan prune (user rulings 2026-11-12).** (1) The CI engine moves to a new **public** repo `github.com/Bargman-Tech/nix-github-ci` (`lib.mkCi` + `lib.ciLibrary` + `generate/validate-ci-workflow` apps), consumed gitlab-ci-style (`nix-github-ci.url` input → `lib.mkCi { … fleet = { exclusions, profileTarget, x86TimeoutMinutes, ipScanExcludes }; }` → app re-export). Fleet data (machine names, VPN range, timeouts) stays parent-side — forced by the public-repo demarkation; `goldens/ci.json` + `check-ci` remain parent-side golden tooling. (2) `genDashboard.nix` + `dashboard_templates/` extract to **mayo's Mayo layer** (`mayo:lib/mayo/monitoring/`), reached via `mayoLib.monitoring.{genDashboard,dashboards}`; `datasource` and the fleet presentation data (`workstationHosts`, `labelOverrides`) are injected from the parent (`services/prometheus.nix` + `lib/monitoring/inventory.nix`, which stays parent-side — it reads `self`); dashboard outputs proven byte-identical (9/9 sha256, same store path). (3) Orphan prune: `tests/topology/{mkRegistry,genNginx}.nix`, `tests/topology-validation.nix`, `tests/test-hub-of-hubs.nix`, `scripts/validate-topology.sh` (broken — probed 8 deleted files), `.github/workflows/ci.yml.example`. Mayo's `anti-vendor` list now also guards `ci_library.nix`/`mk-ci.nix` and the monitoring files. Plan: `opencode/plans/secret-sauce-PLAN.md`. |
+
+| **D-13** | **Economic fold-down to the minimal seed (user rulings, 2026-11-28).** (1) **Freeze:** `jb/phase-C` @ `a555af0` is the last-known-good reference; documentation merged to `main`; decommissioning proceeds on `folddown/decommission`. No deploys, no `nix flake update`, no golden regeneration on the frozen revision. (2) **Target:** onsite–offsite pair `local-nas` // `remote-worker`; essential services migrate there or are retired. (3) **Nextcloud data is archived** with a duplicate on `local-nas`; Backblaze B2 is paid up and retained as the offsite copy. (4) **Remote cache/runners** (`remote-builder`) are late termination, ≥ 1 month. (5) **Final local shutdown:** `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha` (`alpha-one` already offline). (6) **Fallback computing:** adapt `terminal-zero` or upgrade `display-1` (O-2). (7) **Client sites** await contractual advisory (O-6). (8) **`hyperhyper` remains viable.** Open sub-decisions O-1…O-8 and the service matrix live in `documentation/folddown-and-transit.md`. |
 
 ### Open questions (non-blocking, design detail for P1/P2)
 

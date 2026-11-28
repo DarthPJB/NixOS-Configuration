@@ -1,5 +1,9 @@
 # AI Infrastructure Stack
 
+> **SUSPENDED (2026-11-28, LDR-001 D-13).** LINDA and `alpha-three` are in the
+> fold-down; `hyperhyper` remains viable for the near future. This document
+> describes the pre-fold-down stack and is not a deployment instruction.
+
 Self-hosted inference for the Bargman-Tech fleet, using Ollama behind one
 LiteLLM gateway (vLLM is available as a managed-service engine but is not
 deployed).

@@ -34,6 +34,36 @@ Consolidated reference for operational procedures, security model, and secret ma
 
 ---
 
+## Fold-Down Runbook (2026-11-28, LDR-001 D-13)
+
+> **ACTIVE.** The fleet is folding down to the onsite–offsite pair
+> `local-nas` // `remote-worker`. Full doctrine, service matrix, and open
+> decisions: [`documentation/folddown-and-transit.md`](./folddown-and-transit.md).
+> The frozen reference is `jb/phase-C` @ `a555af0`; decommissioning runs on
+> `folddown/decommission`. **No deploys or golden regeneration on the frozen
+> revision.**
+
+**Gate order — do not reorder:**
+
+1. **Preserve.** Tag/bundle the repo; verify key custody; export Nextcloud and
+   MinIO/B2 archives to `local-nas`; pull `gaming-host-1` final backups. Verify
+   with `rclone check` before disabling any upload timer.
+2. **Replace the hub.** Stand up DNS/DHCP/WireGuard on `local-nas` (or the ISP
+   router), test from outside, then retire `cortex-alpha`.
+3. **Retire workstations.** Move LINDA data, archive the Windows VM estate,
+   adapt `terminal-zero` (or upgrade `display-1`), then shut down `LINDA` and
+   `terminal-nx-01`.
+4. **Late terminations.** `remote-builder` at the end of the ≥ 1-month window;
+   `gaming-host-1` after backup verification.
+5. **Clean.** Remove stale DDNS records; revoke tokens; wipe disks before
+   disposal; record the final seed manifest.
+
+**Do not:** cancel Backblaze B2 (paid up; offsite copy), delete machine
+configs/topology/goldens from the frozen branch, or run `nix flake update`.
+Maintenance schedule above is **suspended** for the duration of the fold-down.
+
+---
+
 ## User Accounts
 
 | User | UID | Groups | Sudo | SSH Port | Scope | Purpose |
@@ -158,8 +188,10 @@ nix run .#secrix edit secrets/existing_file -- -i ~/.ssh/id_ed25519
 | Secret | Purpose | Status |
 |---|---|---|
 | `secrets/rclone-config-file` | rclone remote config (MinIO) for local backup targets | active — consumed via `topology/*.json` `backup.configFile` |
-| `secrets/rclone-b2-config-file` | rclone B2 offsite config | active — consumed by `topology/local-nas.json` B2 replication targets |
+| `secrets/rclone-b2-config-file` | rclone B2 offsite config | active — consumed by `topology/local-nas.json` B2 replication targets. **B2 is paid up and retained as the offsite copy during fold-down (D-13).** |
 | `secrets/b2_master_sync_token` | Backblaze B2 master application key | **Held in reserve (intentional, user decision 2026-10-05)** — not referenced by config today; retained for future use (e.g. bucket lifecycle management, account-level tooling). Do NOT delete as "orphan". |
+| `secrets/github_org_runner_token`, `secrets/github_runner_token*`, `secrets/gitlab-PAT-token` | CI runner registration | **Late termination (≥ 1 month, D-13)** — revoke after `remote-builder` retirement. |
+| `secrets/general-xai-key`, `secrets/openrouter-*`, `secrets/litellm-openai-env`, `secrets/*-openCODE-token` | LLM/API credentials | **Review and revoke** during fold-down; not required by the seed pair. |
 | `secrets/cache-priv-key` | cache signing key (in-house cache; harmonia, ex-nix-serve) | active — `services/nix-cache-serve.nix` |
 | `secrets/gandi_dns01_token` | Gandi DNS-01 ACME | active |
 | `secrets/public_keys/wireguard/wg_*_pub` | WireGuard public keys | active |
