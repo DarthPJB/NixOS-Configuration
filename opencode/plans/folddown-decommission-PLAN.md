@@ -198,9 +198,68 @@ migration + alpha-three release. Gate 3: local-nas black box.
 
 ---
 
+## Code change sequence — next commits
+
+Do these in order. **N-2 applies:** intermediate commits may diverge from the
+goldens; do **not** regenerate goldens or deploy until the transfer is complete.
+
+1. **Refactor-only (no behaviour change).**
+   - `services/prometheus.nix`: parameterise Grafana `http_addr`; keep
+     Prometheus `:8080`; add `retentionTime`/size cap; restrict firewall to
+     `wireg0`; make scrape targets filterable; add pillar self-scrape.
+   - `services/litellm.nix`: remove hardcoded `port = 8080`; use the existing
+     option (default stays 8080).
+   - `services/ollama-ui.nix`: derive `OPENAI_API_BASE_URL` from
+     `config.services.litellm.port`.
+   - Do not change machine imports yet.
+   - Validate: eval/build `pillar-of-autum` and `alpha-three`; goldens unchanged.
+2. **Pillar service surface.**
+   - `machines/pillar-of-autum/default.nix`: import `prometheus.nix` with
+     `listen-addr = "10.88.127.110"`, `litellm.nix` (`port = 4000`),
+     `ollama-ui.nix`, `acme_server.nix` (Porkbun DNS-01), and metrics.
+   - Copy LiteLLM backends; pillar backend → `127.0.0.1:11434`; remove/mark
+     optional pillar backends if inference is LINDA-only.
+   - Add secrets: `open-webui-env`, `litellm-master`, `grafana_secret_key`.
+   - Add a pillar PostgreSQL (`litellm` DB/user); parameterise
+     `server_services/postgres.nix` `dataDir` instead of hardcoding
+     `/bulk-storage/postgres`.
+   - Validate: eval/build pillar; no deploy.
+3. **Topology and ingress.**
+   - `topology/pillar-of-autum.json`: vhosts `prometheus`/`grafana`/
+     `agentic-gateway`/`ollama`; WG ports `443`, `8080`, `3101`, `4000`,
+     `8081`; ACME host.
+   - `topology/cortex-alpha.json`: point DNS to pillar (`10.88.127.110`);
+     remove the old proxy vhosts after cutover.
+   - `topology/alpha-three.json`: remove its vhosts after cutover.
+   - Validate eval; check no port collisions (`8080` Prometheus, `4000`
+     LiteLLM, `8081` Open-WebUI, `3101` Grafana).
+4. **Gitea move.**
+   - Parameterise `server_services/gitea.nix` / `git-ssh.nix` paths and DB
+     location; import on `remote-worker`; keep LDAP on `cortex-alpha`.
+   - Update remote-worker vhosts/DNS for `gitea`, `fabrication-forge`,
+     `/code/frame`; verify remote-worker disk headroom for repos/LFS.
+5. **Remove old imports.**
+   - Remove `prometheus.nix` from `machines/local-nas`.
+   - Remove `litellm.nix`, `ollama-ui.nix`, `zeroclaw.nix`, and alpha-three
+     vhosts after cutover.
+   - Keep `local-nas` registered as the archive/black box; do not delete its
+     machine config or topology.
+6. **Post-completion (N-2).**
+   - Regenerate goldens for `local-nas`, `pillar-of-autum`, `cortex-alpha`,
+     `alpha-three`, and `remote-worker`.
+   - `nix run .#validate-goldens --option builders '' -- <machine>` each.
+   - Build toplevels; deploy only on user authority.
+
+**Per-commit validation:** `nix build
+.#nixosConfigurations.<host>.config.system.build.toplevel --dry-run --option
+builders ''`; `nix flake check`; no golden validation until step 6; no deploy.
+
+---
+
 ## Change control
 
-- One commit per gate; no golden regeneration unless evaluation actually changes.
-- Any evaluation change is intentional and carries user-authorised goldens.
+- One commit per gate; no golden regeneration until step 6 (N-2).
+- Intermediate evaluation changes are intentional; goldens are registered
+  post-completion under user authority.
 - The frozen tag is never rewritten; `main` carries the merged documentation.
 - No `nix flake update`, no deploys from the frozen revision.

@@ -44,7 +44,9 @@ Consolidated reference for operational procedures, security model, and secret ma
 > [`documentation/folddown-and-transit.md`](./folddown-and-transit.md).
 > Frozen reference: `jb/phase-C` @ `a555af0`; work runs on
 > `folddown/decommission`. **No deploys or golden regeneration on the frozen
-> revision.**
+> revision.** Code-level commit sequence:
+> `opencode/plans/folddown-decommission-PLAN.md` § “Code change sequence —
+> next commits”.
 
 ### Minimal-scenario set
 
