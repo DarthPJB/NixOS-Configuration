@@ -1,11 +1,11 @@
 # Monitoring Automation
 
-> **TRANSITIONING (2026-11-28, LDR-001 D-15).** Prometheus/Grafana move from
-> `local-nas` to **`pillar-of-autum`** (Prometheus `:9090`, Grafana `:3101`,
-> retention cap). `local-nas` becomes a powered-down **black box of data and
-> telemetry** after backup verification. Targets on decommissioned hosts will
-> disappear; keep the inventory as the pre-fold-down record and do not treat
-> missing targets as incidents.
+> **TRANSITIONING (2026-11-28, LDR-001 D-15/D-17).** Prometheus/Grafana move
+> from `local-nas` to **`pillar-of-autum`** (Prometheus `:8080`, Grafana
+> `:3101`, reduced scrape set). `local-nas` becomes a powered-down
+> **full-retention system archive** after verification. Targets on
+> decommissioned hosts will disappear; keep the inventory as the pre-fold-down
+> record and do not treat missing targets as incidents.
 
 **Scope:** How Grafana dashboards and the Prometheus monitoring inventory are
 generated from topology + evaluated config, and what remains to automate.

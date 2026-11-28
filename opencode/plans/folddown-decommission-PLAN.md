@@ -4,10 +4,11 @@
 **Frozen reference:** `jb/phase-C` @ `a555af0` — tag `last-known-good-2026-11-28`
 **Doctrine:** [`documentation/folddown-and-transit.md`](../../documentation/folddown-and-transit.md)
 **Status:** ACTIVE — Gate 0 in progress (0.9–0.10 backup/telemetry verification
-pending). Gate 1 blocked on O-1/O-9/O-12; Gate 2 (LiteLLM + database
-consolidation) blocked on Gate 1 and O-14; Gate 3 (local-nas black box) blocked
-on Gate 0.9–0.10, Gate 1, Gate 2, O-4, and O-13; Gate 4 on O-10. `LINDA` is
-retained as primary compute and last-stand virtualiser; `cortex-alpha` is
+pending). Gate 1 blocked on O-1/O-9; Gate 2 (services/database) blocked on Gate
+1; Gate 3 (local-nas black box) blocked on Gate 0.9–0.10, Gate 1, Gate 2.
+O-4/O-10/O-12/O-14 are resolved by D-17; golden registration is deferred
+post-completion (N-2). `LINDA` is retained as primary compute and last-stand
+virtualiser; `cortex-alpha` is
 retained as LAN gateway.
 **Progress (2026-11-28):** 0.1–0.3 complete — tag pushed; bundle created at
 `/speed-storage/bargman-tech/folddown-2026-11-28/` and clone/`fsck` verified;
@@ -55,8 +56,9 @@ pools and **not** in B2/MinIO backups.
    plane**, and Open-WebUI; do **not** enable local inference.
 3. `display-1`: minimal display/console path.
 4. `terminal-zero`: operator fallback computing; local console without WAN.
-5. **Stand up Prometheus/Grafana on pillar**: Prometheus `:9090` (LiteLLM owns
-   `:8080`), Grafana `:3101`; cap retention; update vhosts/DNS.
+5. **Stand up Prometheus/Grafana on pillar**: Prometheus `:8080` (same as the
+   prior NAS service; **LiteLLM moves to `:4000`**), Grafana `:3101`; cap
+   retention; reduced scrape set; update vhosts/DNS.
 6. **Copy the telemetry (D-16):** stop local-nas Prometheus, copy
    `/var/lib/prometheus2/data` (2.4 GiB) to pillar's data dir, restore
    ownership, start pillar Prometheus against it, and verify block count/time
@@ -69,32 +71,34 @@ pools and **not** in B2/MinIO backups.
 **Acceptance:** the four-system minimum operates a full internal scenario,
 including historical monitoring without local-nas.
 
-## Gate 2 — Compute and database consolidation (blocked: Gate 1)
+## Gate 2 — Services and database consolidation (blocked: Gate 1)
 
 1. Move inference and heavy processing to `LINDA`; define which backends start
    on demand and which stay resident.
-2. Move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`; keep
-   `127.0.0.1` co-location; cut DNS/vhosts over with rollback to alpha-three.
-3. **Migrate the PostgreSQL `litellm` database off local-nas** (dump/restore to
-   a pillar Postgres, or rule SQLite); update `DATABASE_URL`; verify keys and
-   spend logs.
-4. Retain LINDA’s `var-lib-libvirt` as the last-stand VM estate; verify the B2
+2. Move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`
+   (`:4000`/`:8081`); keep `127.0.0.1` co-location; cut DNS/vhosts over with
+   rollback to alpha-three.
+3. **Migrate the PostgreSQL `litellm` database to a new Postgres on pillar**
+   (dump/restore); update `DATABASE_URL`; verify keys and spend logs.
+4. **Move Gitea to `remote-worker`** (DB, repositories, LFS); **keep LDAP on
+   `cortex-alpha`**; verify login/clone paths. **Retire Nextcloud.**
+5. Retain LINDA’s `var-lib-libvirt` as the last-stand VM estate; verify the B2
    copy.
-5. Release `alpha-three` after cutover; drop its NVIDIA exporter/tooling.
-6. Preserve `terminal-nx-01` data; release it.
+6. Release `alpha-three` after cutover; drop its NVIDIA exporter/tooling.
+7. Retain `terminal-nx-01` as high priority; retain `remote-builder` medium.
 
-**Acceptance:** inference works from LINDA; gateway and LiteLLM DB work from
-pillar; alpha-three can be powered off without service loss; VM estate restores
-from two copies.
+**Acceptance:** inference works from LINDA; LiteLLM `:4000` and DB work from
+pillar; Gitea works on remote-worker; alpha-three can be powered off without
+service loss; VM estate restores from two copies.
 
-## Gate 3 — local-nas black box (blocked: Gate 0, Gate 1, Gate 2, O-4)
+## Gate 3 — local-nas black box (blocked: Gate 0, Gate 1, Gate 2)
 
 1. Confirm backup integrity (Gate 0.9) and telemetry inventory (0.10).
-2. Resolve O-4: migrate Gitea/LDAP off local-nas or retire with the forge.
-3. Power down `local-nas`; retain every disk/array intact as the data and
-   telemetry black box.
-4. Label the chassis and disks; record what is on them; do not wipe, re-import,
-   or repurpose without a user ruling.
+2. Confirm Gitea is on remote-worker, LDAP on cortex, and LiteLLM DB on pillar.
+3. Power down `local-nas`; retain **every** disk/array intact as the
+   full-retention system archive.
+4. Label the chassis and disks; record what is on them; **never wipe, re-import,
+   or repurpose**.
 5. Keep the source TSDB copy on the black box; the pillar copy is the live one.
 
 **Acceptance:** local-nas is off; monitoring and LiteLLM continue on pillar; the
@@ -102,30 +106,30 @@ black box is intact and documented.
 
 ## Gate 4 — Pair (blocked: O-10)
 
-1. Establish `pillar-of-autum` // `remote-worker` ingress and TLS.
-2. Decide whether pillar or remote-worker subsumes the other, and the timing.
+1. Maintain `remote-worker` as primary; establish its TLS/ACME vhosts.
+2. If remote-worker fails, allow `pillar-of-autum` to subsume it as the general
+   local nginx gateway.
 3. Test from both sides: WG-only access, public/client vhosts, ACME renewal.
-4. Keep `local-nas` optional: data duplicated to LINDA/offline before any
-   worst-case power-down.
+4. Keep `local-nas` intact as the archive; do not use it as a runtime host.
 
 **Acceptance:** the pair survives a full external test with `local-nas` off.
 
-## Gate 5 — Late terminations and releases (≥ 1 month, D-13.3)
+## Gate 5 — Releases
 
-1. `remote-builder`: cache/runners stay until the window closes; then
-   unregister runners, remove DNS, terminate.
-2. `gaming-host-1`: terminate after Gate 0.8–0.9 verification and DNS removal.
-3. `alpha-one`: mothball/release; keep config + golden; child repo optional
-   later.
-4. `remote-worker`: **only** after the client advisory (O-6) and Nextcloud
-   retirement (O-3); it is the offsite seed, not a cost cut.
+1. `gaming-host-1`: terminate after Gate 0.8–0.9 verification and DNS removal.
+2. `alpha-one`: mothball in-tree; keep config + golden; no child repo.
+3. `remote-builder`: **retained medium priority** — do not terminate.
+4. `terminal-nx-01`: **retained high priority** — do not release.
+5. `remote-worker`: maintained as primary; client scope untouched (O-6).
 
 ## Gate 6 — Clean
 
 1. Remove stale DDNS records; keep only the retained endpoints.
 2. Revoke runner, API, and provider tokens tied to retired hosts.
-3. Wipe every disk leaving the premises (ZFS labels, VM images, SSH keys).
-4. Record the final seed manifest, storage locations, and key custody.
+3. Wipe every disk leaving the premises **except `local-nas`**, which is the
+   full-retention system archive.
+4. Verify the WireGuard peer set (19) and record the final seed manifest,
+   storage locations, and key custody.
 
 ---
 
@@ -134,7 +138,7 @@ black box is intact and documented.
 ### Prometheus / Grafana → pillar
 
 - **Code:** parameterise Grafana’s hardcoded `http_addr`; move Prometheus to
-  `:9090` (LiteLLM owns `:8080`); set a retention/size cap; restrict firewall
+  `:8080` (LiteLLM moves to `:4000`); set a retention/size cap; restrict firewall
   to `wireg0`; prune local-nas/decommissioned targets; add pillar self-scrape.
 - **Pillar:** import `services/prometheus.nix` with `listen-addr =
   "10.88.127.110"`; verify disk (165 GB free) and RAM (14 GB) headroom.
@@ -143,7 +147,8 @@ black box is intact and documented.
   pillar Prometheus against it; verify a historical query. Copy
   `/var/lib/grafana` (103 MiB) only if state continuity is wanted.
 - **Ingress:** update cortex vhosts `prometheus`/`grafana` to proxy to
-  `10.88.127.110:9090` / `:3101`; DNS names stay on cortex.
+  `10.88.127.110:8080` / `:3101`; DNS names stay on cortex. Pillar also gets
+  secrix DNS-01 ACME per fleet protocol (D-17).
 - **Goldens:** `local-nas`, `pillar-of-autum`, `cortex-alpha`.
 
 ### LiteLLM / Open-WebUI → pillar
@@ -156,22 +161,40 @@ black box is intact and documented.
   (`/bulk-storage/postgres`). Dump/restore to a pillar Postgres (or rule
   SQLite), update `DATABASE_URL`, and verify keys/spend logs **before** the
   black box is sealed.
-- **Ports:** LiteLLM `:8080`, Open-WebUI `:8081`, Prometheus `:9090`, Grafana
-  `:3101`, nginx `:443`.
-- **Ingress:** move `agentic-gateway`/`ollama` vhosts to cortex (existing
-  wildcard; proxy to pillar) or to pillar with its own ACME; update DNS
-  `agentic-gateway`/`ollama`; preserve 1200 s proxy timeouts.
+- **Ports:** LiteLLM **`:4000`**, Open-WebUI `:8081`, Prometheus `:8080`,
+  Grafana `:3101`, nginx `:443` — LiteLLM moves because Prometheus keeps the
+  prior NAS port.
+- **Ingress:** move `agentic-gateway`/`ollama` vhosts to pillar (or cortex) with
+  **secrix DNS-01 ACME**; update DNS `agentic-gateway`/`ollama`; preserve
+  1200 s proxy timeouts.
 - **Monitoring:** update LiteLLM `/metrics` scrape from `10.88.127.107:8080`
-  to pillar.
+  to pillar `:4000`.
 - **State:** copy `/var/lib/open-webui` if chat/user state matters.
 - **Cutover:** keep alpha-three running; test `/v1/models`, `/health`, a LINDA
   completion, and the UI; then release alpha-three.
 - **Goldens:** `alpha-three`, `pillar-of-autum`, `cortex-alpha`.
 
+### Gitea → remote-worker / LDAP stays on cortex
+
+- **Gitea:** move the service, PostgreSQL DB, repositories, LFS and SSH clone
+  path to `remote-worker`; update nginx vhosts (`gitea`, `fabrication-forge`,
+  `/code/frame`) and DNS; verify LDAP bind from remote-worker to cortex.
+- **LDAP:** stays on `cortex-alpha`; open/verify the WG path from remote-worker.
+- **Capacity:** confirm remote-worker disk headroom for repos/LFS before
+  migrating; if insufficient, retire the forge instead (O-4 fallback).
+- **Goldens:** `local-nas`, `remote-worker`, `cortex-alpha`.
+
+### WireGuard restoration checks (D-18)
+
+- Keep all WG public/private keys and topology peer entries.
+- `ssh -p 1108 deploy@cortex-alpha 'sudo wg show wireg0 peers | wc -l'`
+  should remain **19** unless a peer is deliberately added.
+- Test a retained peer handshake after each release; never prune the hub.
+
 ### Gate dependency
 
-Gate 1: Prometheus/Grafana + TSDB copy. Gate 2: LiteLLM/UI + DB migration +
-alpha-three release. Gate 3: local-nas black box.
+Gate 1: Prometheus/Grafana + TSDB copy. Gate 2: LiteLLM/UI + DB + Gitea
+migration + alpha-three release. Gate 3: local-nas black box.
 
 ---
 

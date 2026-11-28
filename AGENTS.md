@@ -20,20 +20,17 @@ opencode/plans/windows-gpu-passthrough-PLAN.md.
 >
 > **Minimal scenario:** `pillar-of-autum` + `display-1` + `cortex-alpha` +
 > `terminal-zero`. `LINDA` is the **primary compute host and last-stand
-> virtualiser** (on demand); `pillar-of-autum` // `remote-worker` are the live
-> pair, with `local-nas` becoming a data/telemetry black box. `pillar-of-autum`
-> becomes the primary local web gateway (all non-inference roles);
-> `cortex-alpha` remains the LAN gateway
-> router with a mobile-data WAN fallback. `alpha-three`, `terminal-nx-01`,
-> `gaming-host-1`, and `alpha-one` are release/mothball candidates. Nextcloud
-> data is archived with a duplicate; Backblaze B2 is paid up and retained;
-> **Prometheus/Grafana move to `pillar-of-autum`** (`:9090`/`:3101`); the
-> **2.4 GiB TSDB is copied to pillar once its Prometheus is up** (D-16), and
-> **`local-nas` becomes a powered-down black box of data and telemetry** after
-> backup integrity verification. LiteLLM’s PostgreSQL DB must migrate before
-> the black box is sealed. `remote-builder` cache/runners are late
-> termination (≥ 1 month); `hyperhyper` remains viable. Low-power/low-bandwidth
-> operation is a design requirement. Doctrine and open decisions:
+> virtualiser** (on demand); `remote-worker` is primary with `pillar-of-autum`
+> as fallback. `pillar-of-autum` is the local web gateway; `cortex-alpha`
+> remains the LAN router with a mobile-data WAN fallback. **`terminal-nx-01` is
+> retained high priority**, `remote-builder` is retained medium, and the
+> printer stays in low-power standby. Nextcloud is **retired** (data archived);
+> Gitea moves to `remote-worker`, LDAP stays on `cortex-alpha`; `zeroclaw` is
+> retired for OpenCode Web UI. **Prometheus keeps `:8080`, Grafana `:3101`;
+> LiteLLM moves to `:4000`; the 2.4 GiB TSDB is copied to pillar** (D-16).
+> `local-nas` becomes a powered-down **full-retention system archive** after
+> verification. **All WireGuard keys/peers stay valid** (D-18). Low-power/
+> low-bandwidth operation is a design requirement. Doctrine and open decisions:
 > `documentation/folddown-and-transit.md`. Current plans (`phase4-portout`,
 > Windows GPU passthrough, Fabrication Forge) are **PAUSED**.
 
@@ -44,7 +41,7 @@ not further extraction. The four-system minimum is `pillar-of-autum` +
 `display-1` + `cortex-alpha` + `terminal-zero`; heavy compute moves to `LINDA`;
 `pillar-of-autum` is the local web gateway; `cortex-alpha` stays the LAN router.
 Everything else is archived, powered down, or late-terminated. Open decisions
-O-1…O-13 in `documentation/folddown-and-transit.md` gate the order.
+O-1…O-14 in `documentation/folddown-and-transit.md` gate the order.
 
 
 **Boundary program COMPLETE.** The mayo split (`opencode/plans/mayo-split-PLAN.md`,
@@ -268,15 +265,18 @@ storage-array, display-0 — preserved in `flake.nix` `dormantConfigurations` fo
 goldens, excluded from `nixosConfigurations` to prevent accidental deployment).
 **22 golden files** in `goldens/`: 20 machine goldens (x86-bootstrap has none)
 plus `ci.json` and `bargman-greeter-vm.json`.
-**Fold-down state (2026-11-28, D-13/D-14/D-15):** minimal set is
+**Fold-down state (2026-11-28, D-13/D-14/D-15/D-16/D-17/D-18):** minimal set is
 `pillar-of-autum` + `display-1` + `cortex-alpha` + `terminal-zero`; `LINDA` is
 retained as primary compute and last-stand virtualiser (on demand);
-`pillar-of-autum` // `remote-worker` are the live pair; monitoring moves to
-`pillar-of-autum`, and `local-nas` becomes a powered-down data/telemetry black
-box after backup verification. `alpha-one` is offline;
-`alpha-three`, `terminal-nx-01`, `gaming-host-1`, and `alpha-one` are
-release/mothball candidates. Machine configs, topology, and goldens stay in-tree
-as the frozen rebuild blueprint — they are not deleted during decommissioning.
+`remote-worker` is primary with pill as fallback. `terminal-nx-01` is retained
+high priority; `remote-builder` is medium priority; the printer is in low-power
+standby. Monitoring moves to `pillar-of-autum`; `local-nas` becomes a
+powered-down **full-retention system archive** after verification. Gitea moves
+to `remote-worker`, LDAP stays on `cortex-alpha`, Nextcloud is retired, and
+`zeroclaw` is retired. All WireGuard keys/peers remain valid. `alpha-one` is
+offline; `alpha-three`, `gaming-host-1`, and `alpha-one` are release/mothball
+candidates. Machine configs, topology, and goldens stay in-tree as the frozen
+rebuild blueprint — they are not deleted during decommissioning.
 **Unmanaged fleet member:** `cluster-box` — external passthrough from the
 `Malayalam` flake (owned and operated by dlyon on GitLab; John88 holds
 architectural authority only). Not covered by topology transforms, golden tests,

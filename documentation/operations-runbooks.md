@@ -51,12 +51,15 @@ Consolidated reference for operational procedures, security model, and secret ma
 | System | Role in the minimum | Low-power posture |
 |---|---|---|
 | `cortex-alpha` | LAN router/NAT/firewall, DHCP/DNS, WireGuard hub | Mobile-data WAN fallback; local DNS cache; low TTL |
-| `pillar-of-autum` | Local web gateway, TLS/ACME, LiteLLM **control**, Open-WebUI, **Prometheus/Grafana** | No local inference; Prometheus `:9090`, retention cap |
+| `pillar-of-autum` | Local web gateway, TLS/ACME, LiteLLM **control** `:4000`, Open-WebUI `:8081`, **Prometheus `:8080`/Grafana `:3101`** | No local inference; reduced scrape set |
 | `display-1` | Minimal display/kiosk/console | Lowest-power display path |
 | `terminal-zero` | Operator fallback computing/console | On-demand; local console before WAN |
+| `terminal-nx-01` | High-priority retained workstation | On-demand |
 | `LINDA` | Inference/heavy compute, last-stand virtualiser, VM/data estate | **On demand** — no autostart model loads or heavy VMs |
-| `remote-worker` | Offsite web/ACME pair; may subsume or be subsumed by pillar | Optional under low bandwidth |
-| `local-nas` | **Black box** of data and telemetry; storage/forge optional | Powered down after Gate 0 verification; disks retained intact |
+| `remote-worker` | Primary offsite web/ACME pair; **Gitea**; fallback is pillar local nginx | Maintained; client scope untouched |
+| `print-controller` | Klipper printing | Low-power standby; active |
+| `remote-builder` | CI/cache | Medium priority; retained |
+| `local-nas` | **System archival data + telemetry black box** | Powered down after Gate 0/2; **full retention, never wipe** |
 
 ### Low-power / low-bandwidth rules
 
@@ -68,11 +71,26 @@ Consolidated reference for operational procedures, security model, and secret ma
   external DNS dependency.
 - Disable or slow rclone syncs, Prometheus scrapes, Grafana, CI runners, print,
   ARM builds, and model pulls during the minimal window.
-- Prometheus runs on pillar at `:9090` (LiteLLM owns `:8080`) with a
-  retention/size cap; local-nas stays off.
+- Prometheus runs on pillar at `:8080` (LiteLLM moves to `:4000`) with a
+  retention/size cap and reduced scrape set; local-nas stays off.
 - Respect the data cap (O-9); stage updates/archives deliberately; compress.
 - Power profile, idle disk spin-down, unused radios/GPU off, display blanking.
 - Local console on `display-1`/`terminal-zero` must work without LAN or WAN.
+
+### WireGuard restoration invariant (D-18)
+
+`cortex-alpha` is the restoration anchor. Keep all WireGuard keys and peer
+authorisations valid for routing:
+
+- Do **not** delete or rotate `secrets/public_keys/wireguard/*`,
+  `secrets/private_keys/wireguard/*`, or peer entries in `topology/*.json`.
+- Do **not** move `cortex-alpha` to dormant or remove its topology.
+- Bring up cortex DNS and outbound networking first, then the hub.
+- Verify the hub peer set before/after a release:
+  `ssh -p 1108 deploy@cortex-alpha 'sudo wg show wireg0 peers | wc -l'`
+  (currently **19**).
+- Restoration test: bring up a retained peer, confirm handshake/allowed IPs,
+  then leave the peer set intact.
 
 ### Gate order — do not reorder
 
@@ -84,25 +102,28 @@ Consolidated reference for operational procedures, security model, and secret ma
 2. **Gate 1 — Minimal set and monitoring.** Prepare `cortex-alpha` (including
    mobile-data WAN), `pillar-of-autum` (gateway + LiteLLM control + Open-WebUI
    + **Prometheus/Grafana**), `display-1`, and `terminal-zero`. Stand up pillar
-   Prometheus `:9090`; then stop local-nas Prometheus, copy
-   `/var/lib/prometheus2/data` (2.4 GiB) to pillar, restore ownership, start
-   and verify historical queries (D-16). Verify monitoring works without
-   local-nas.
-3. **Gate 2 — Compute and database consolidation.** Move inference/heavy
+   Prometheus `:8080` with a reduced scrape set; then stop local-nas
+   Prometheus, copy `/var/lib/prometheus2/data` (2.4 GiB) to pillar, restore
+   ownership, start and verify historical queries (D-16). Verify monitoring
+   works without local-nas.
+3. **Gate 2 — Services and database consolidation.** Move inference/heavy
    processing to `LINDA`; move LiteLLM/Open-WebUI from `alpha-three` to
-   `pillar-of-autum`; **migrate the PostgreSQL `litellm` database off
-   local-nas**; release `alpha-three` after cutover; retain LINDA’s VM estate.
+   `pillar-of-autum` (`:4000`/`:8081`); **migrate the PostgreSQL `litellm`
+   database to pillar**; **move Gitea to `remote-worker`; keep LDAP on
+   `cortex-alpha`**; retire Nextcloud; release `alpha-three` after cutover;
+   retain LINDA’s VM estate.
 4. **Gate 3 — local-nas black box.** After Gate 0 verification, Gate 1
-   monitoring cutover, and Gate 2 database migration, power down `local-nas`;
-   retain disks/arrays as the data and telemetry black box. Do not wipe or
-   repurpose. Resolve O-4 first if Gitea/LDAP must survive.
-5. **Gate 4 — Pair.** Establish `pillar-of-autum` // `remote-worker` ingress;
-   decide subsumption direction (O-10).
-6. **Gate 5 — Late terminations.** `remote-builder` at the end of the
-   ≥ 1-month window; `gaming-host-1` after backup verification; `alpha-one`
-   mothball/release; `terminal-nx-01` release after data preservation.
+   monitoring cutover, and Gate 2 Gitea/DB migration, power down `local-nas`;
+   retain **all** disks/arrays as the full-retention system archive. Never
+   wipe or repurpose.
+5. **Gate 4 — Pair.** Maintain `remote-worker` as primary; if it fails, allow
+   `pillar-of-autum` to subsume it as the general local nginx gateway (O-10).
+6. **Gate 5 — Releases.** `gaming-host-1` after backup verification;
+   `alpha-one` mothballed in-tree; `remote-builder` retained medium priority;
+   `terminal-nx-01` retained high priority; printer in low-power standby.
 7. **Gate 6 — Clean.** Remove stale DDNS records; revoke tokens; wipe disks
-   before disposal; record the final seed manifest.
+   before disposal; record the final seed manifest. **Verify the WireGuard
+   peer set before and after every release** (D-18).
 
 ### Acceptance tests
 
@@ -110,8 +131,12 @@ Consolidated reference for operational procedures, security model, and secret ma
   web UI, local console, and monitoring (pillar) all work.
 - After the TSDB copy: pillar returns historical queries spanning the
   2026-11-12 → 2026-11-28 blocks.
-- With `local-nas` powered off: Prometheus/Grafana and LiteLLM continue;
-  missing local-nas targets are expected, not alerts.
+- With `local-nas` powered off: Prometheus `:8080`/Grafana and LiteLLM
+  `:4000` continue; missing local-nas targets are expected, not alerts.
+- Gitea is reachable on `remote-worker`; LDAP authentication comes from
+  `cortex-alpha`; Nextcloud is retired.
+- After every release, `wg show wireg0` still lists the authorised peers
+  (currently 19).
 - With `LINDA` added: inference and the last-stand VM start on demand.
 - With the WAN removed: cortex fails over to mobile data; internal services
   remain reachable; cert renewals defer cleanly.

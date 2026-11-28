@@ -1,9 +1,9 @@
 # Gitea / Fabrication Forge — Deployment Reference
 
-> **SUSPENDED (2026-11-28, LDR-001 D-13).** Gitea runs on `local-nas` and LDAP
-> on `cortex-alpha`; retention is open decision O-4 in
-> `documentation/folddown-and-transit.md`. Do not treat the forge as a stable
-> service during decommissioning.
+> **TRANSITIONING (2026-11-28, LDR-001 D-17).** Gitea moves from `local-nas`
+> to `remote-worker`; LDAP stays on `cortex-alpha`. The forge may be retired if
+> unused. Do not treat it as a stable service during decommissioning; see
+> `documentation/folddown-and-transit.md`.
 
 **Branch:** `feat/config-codeforge` (merged history)
 **Status:** Implemented and integrated — gitolite/cgit retired 2026-10-01, `git-ssh`
