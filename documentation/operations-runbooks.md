@@ -34,29 +34,71 @@ Consolidated reference for operational procedures, security model, and secret ma
 
 ---
 
-## Fold-Down Runbook (2026-11-28, LDR-001 D-13)
+## Fold-Down Runbook (2026-11-28, LDR-001 D-13/D-14)
 
-> **ACTIVE.** The fleet is folding down to the onsite–offsite pair
-> `local-nas` // `remote-worker`. Full doctrine, service matrix, and open
-> decisions: [`documentation/folddown-and-transit.md`](./folddown-and-transit.md).
-> The frozen reference is `jb/phase-C` @ `a555af0`; decommissioning runs on
+> **ACTIVE.** Minimal scenario: **`pillar-of-autum` + `display-1` +
+> `cortex-alpha` + `terminal-zero`**. `LINDA` is the primary compute host and
+> last-stand virtualiser (on demand); `local-nas` // `remote-worker` are the
+> seed pair, optional under worst-case load. Full doctrine and open decisions:
+> [`documentation/folddown-and-transit.md`](./folddown-and-transit.md).
+> Frozen reference: `jb/phase-C` @ `a555af0`; work runs on
 > `folddown/decommission`. **No deploys or golden regeneration on the frozen
 > revision.**
 
-**Gate order — do not reorder:**
+### Minimal-scenario set
 
-1. **Preserve.** Tag/bundle the repo; verify key custody; export Nextcloud and
-   MinIO/B2 archives to `local-nas`; pull `gaming-host-1` final backups. Verify
+| System | Role in the minimum | Low-power posture |
+|---|---|---|
+| `cortex-alpha` | LAN router/NAT/firewall, DHCP/DNS, WireGuard hub | Mobile-data WAN fallback; local DNS cache; low TTL |
+| `pillar-of-autum` | Local web gateway, TLS/ACME, LiteLLM **control**, Open-WebUI | No local inference; small service caps |
+| `display-1` | Minimal display/kiosk/console | Lowest-power display path |
+| `terminal-zero` | Operator fallback computing/console | On-demand; local console before WAN |
+| `LINDA` | Inference/heavy compute, last-stand virtualiser, VM/data estate | **On demand** — no autostart model loads or heavy VMs |
+| `remote-worker` | Offsite web/ACME pair; may subsume or be subsumed by pillar | Optional under low bandwidth |
+| `local-nas` | Storage/forge/monitoring | **Optional** in worst case; data duplicated |
+
+### Low-power / low-bandwidth rules
+
+- Start `LINDA` for a job, then release it; do not leave Ollama or heavy VMs
+  resident.
+- Keep pillar’s Ollama manual and single-model; do not run local inference on
+  the gateway.
+- Cortex must boot and route with a mobile WAN (USB tether/4G-5G) and no
+  external DNS dependency.
+- Disable or slow rclone syncs, Prometheus scrapes, Grafana, CI runners, print,
+  ARM builds, and model pulls during the minimal window.
+- Respect the data cap (O-9); stage updates/archives deliberately; compress.
+- Power profile, idle disk spin-down, unused radios/GPU off, display blanking.
+- Local console on `display-1`/`terminal-zero` must work without LAN or WAN.
+
+### Gate order — do not reorder
+
+1. **Gate 0 — Preserve.** Tag/bundle the repo; verify key custody; export
+   Nextcloud and MinIO/B2 archives; pull `gaming-host-1` final backups. Verify
    with `rclone check` before disabling any upload timer.
-2. **Replace the hub.** Stand up DNS/DHCP/WireGuard on `local-nas` (or the ISP
-   router), test from outside, then retire `cortex-alpha`.
-3. **Retire workstations.** Move LINDA data, archive the Windows VM estate,
-   adapt `terminal-zero` (or upgrade `display-1`), then shut down `LINDA` and
-   `terminal-nx-01`.
-4. **Late terminations.** `remote-builder` at the end of the ≥ 1-month window;
-   `gaming-host-1` after backup verification.
-5. **Clean.** Remove stale DDNS records; revoke tokens; wipe disks before
-   disposal; record the final seed manifest.
+2. **Gate 1 — Minimal set.** Prepare `cortex-alpha` (including mobile-data WAN),
+   `pillar-of-autum` (gateway + LiteLLM control + Open-WebUI), `display-1`, and
+   `terminal-zero`. Validate with `LINDA` and `local-nas` powered off.
+3. **Gate 2 — Compute consolidation.** Move inference/heavy processing to
+   `LINDA`; move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`;
+   release `alpha-three` after cutover; retain LINDA’s VM estate.
+4. **Gate 3 — Pair.** Establish `pillar-of-autum` // `remote-worker` ingress;
+   decide subsumption direction (O-10).
+5. **Gate 4 — Late terminations.** `remote-builder` at the end of the
+   ≥ 1-month window; `gaming-host-1` after backup verification; `alpha-one`
+   mothball/release; `terminal-nx-01` release after data preservation.
+6. **Gate 5 — Clean.** Remove stale DDNS records; revoke tokens; wipe disks
+   before disposal; record the final seed manifest.
+
+### Acceptance tests
+
+- With only the four minimum systems powered: LAN DHCP/DNS, WireGuard, internal
+  web UI, and local console all work.
+- With `LINDA` added: inference and the last-stand VM start on demand.
+- With the WAN removed: cortex fails over to mobile data; internal services
+  remain reachable; cert renewals defer cleanly.
+- With the data cap applied: no unbounded sync/model pull; services respond
+  within their timeouts.
 
 **Do not:** cancel Backblaze B2 (paid up; offsite copy), delete machine
 configs/topology/goldens from the frozen branch, or run `nix flake update`.

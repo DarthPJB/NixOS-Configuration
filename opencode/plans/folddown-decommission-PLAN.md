@@ -3,7 +3,9 @@
 **Branch:** `folddown/decommission` (from merged `main`)
 **Frozen reference:** `jb/phase-C` @ `a555af0` — tag `last-known-good-2026-11-28`
 **Doctrine:** [`documentation/folddown-and-transit.md`](../../documentation/folddown-and-transit.md)
-**Status:** ACTIVE — Gate 0 may proceed; Gates 1–2 blocked on O-1 / O-2.
+**Status:** ACTIVE — Gate 0 in progress; Gates 1–3 blocked on minimal-set
+preparation and O-1 / O-9 / O-10. `LINDA` is retained as primary compute and
+last-stand virtualiser; `cortex-alpha` is retained as LAN gateway.
 **Progress (2026-11-28):** 0.1–0.3 complete — tag pushed; bundle created at
 `/speed-storage/bargman-tech/folddown-2026-11-28/` and clone/`fsck` verified;
 `flake.lock` + `goldens/` copied with SHA256SUMS. Second physical offline copy
@@ -33,42 +35,55 @@ outstanding.
 `…/b2-minio-backup` (bind-mounted archive pool). Confirm free space first:
 `zfs list -o name,used,avail bulk-storage archive`.
 
-## Gate 1 — Replace the hub (blocked: O-1)
+## Gate 1 — Minimal set (blocked: O-1, O-9)
 
-1. Rule O-1: ISP router vs `local-nas` gateway.
-2. Stand up DNS/DHCP on the chosen target; move `topology/cortex-alpha.json`
-   static records and DHCP reservations.
-3. Move the WireGuard hub (`wireg0`, UDP 2108) and the WAN forward.
-4. Test from outside: WG handshake, DNS resolution, ACME renewal, remote-worker
-   reachability.
-5. Only then power down `cortex-alpha`; remove its DDNS record.
+1. `cortex-alpha`: keep LAN router/NAT, DHCP/DNS, WireGuard hub; add and test a
+   mobile-data WAN fallback (USB tether/4G-5G) and low-TTL local DNS cache.
+2. `pillar-of-autum`: enable the local web gateway, TLS/ACME, LiteLLM **control
+   plane**, and Open-WebUI; do **not** enable local inference.
+3. `display-1`: minimal display/console path.
+4. `terminal-zero`: operator fallback computing; local console without WAN.
+5. Validate with `LINDA` and `local-nas` powered off: DHCP/DNS, WG, web UI,
+   console, deferred cert renewal.
+6. Set the low-power/data budgets (O-9) and record them.
 
-**Acceptance:** onsite–offsite pair survives a full external test with
-`cortex-alpha` off.
+**Acceptance:** the four-system minimum operates a full internal scenario.
 
-## Gate 2 — Retire workstations (blocked: O-2)
+## Gate 2 — Compute consolidation (blocked: Gate 1)
 
-1. Rule O-2: re-task `terminal-zero` **or** upgrade `display-1`.
-2. Copy LINDA `bulk-storage/88-FS-V3` (1.17 TB), home/documents subset, and
-   `var-lib-libvirt` (0.24 TB) to `local-nas`; verify checksums.
-3. Confirm the Windows VM estate exists in B2 and on `local-nas`.
-4. Build the fallback workstation config; deploy while LINDA still runs.
-5. Shut down `LINDA`, then `terminal-nx-01`, then `terminal-zero` (unless
-   re-tasked).
-6. Move `terminal-zero`'s remaining data to the seed; wipe disks.
+1. Move inference and heavy processing to `LINDA`; define which backends start
+   on demand and which stay resident.
+2. Move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`; keep
+   `127.0.0.1` co-location; cut DNS/vhosts over with rollback to alpha-three.
+3. Retain LINDA’s `var-lib-libvirt` as the last-stand VM estate; verify the B2
+   copy.
+4. Release `alpha-three` after cutover; drop its NVIDIA exporter/tooling.
+5. Preserve `terminal-nx-01` data; release it.
 
-**Acceptance:** fallback computing works; LINDA data is readable from
-`local-nas`; VM estate is restorable from two copies.
+**Acceptance:** inference works from LINDA; gateway works from pillar; alpha-three
+can be powered off without service loss; VM estate restores from two copies.
 
-## Gate 3 — Late terminations (≥ 1 month, D-13.3)
+## Gate 3 — Pair (blocked: O-10)
+
+1. Establish `pillar-of-autum` // `remote-worker` ingress and TLS.
+2. Decide whether pillar or remote-worker subsumes the other, and the timing.
+3. Test from both sides: WG-only access, public/client vhosts, ACME renewal.
+4. Keep `local-nas` optional: data duplicated to LINDA/offline before any
+   worst-case power-down.
+
+**Acceptance:** the pair survives a full external test with `local-nas` off.
+
+## Gate 4 — Late terminations and releases (≥ 1 month, D-13.3)
 
 1. `remote-builder`: cache/runners stay until the window closes; then
    unregister runners, remove DNS, terminate.
 2. `gaming-host-1`: terminate after Gate 0.8 verification and DNS removal.
-3. `remote-worker`: **only** after the client advisory (O-6) and Nextcloud
+3. `alpha-one`: mothball/release; keep config + golden; child repo optional
+   later.
+4. `remote-worker`: **only** after the client advisory (O-6) and Nextcloud
    retirement (O-3); it is the offsite seed, not a cost cut.
 
-## Gate 4 — Clean
+## Gate 5 — Clean
 
 1. Remove stale DDNS records; keep only the retained endpoints.
 2. Revoke runner, API, and provider tokens tied to retired hosts.

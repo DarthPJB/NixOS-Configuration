@@ -1,8 +1,8 @@
 # Fold-Down and Transit — Seed Doctrine
 
-**Type:** Active operational doctrine (companion to LDR-001 D-13)
+**Type:** Active operational doctrine (companion to LDR-001 D-13 and D-14)
 **Date:** 2026-11-28
-**Status:** ACTIVE — documentation merged; decommissioning proceeds on a dedicated branch
+**Status:** ACTIVE — minimal-scenario amendment (D-14); decommissioning proceeds on a dedicated branch
 **Frozen reference:** `jb/phase-C` @ `a555af0` (last known good; merged to `main` with the D-13 documentation commit)
 **Decommission branch:** `folddown/decommission` (created from the merged `main`)
 
@@ -16,8 +16,8 @@
 
 Fold the homelab down to the **minimal seed required for transit**, with the
 least recurring cash burn, while retaining the ability to re-raise the fleet at
-a new site. The seed is data, keys, source, and boot media first; live compute
-is optional.
+a new site. The seed is data, keys, source, and boot media first. The live
+minimum is the four-system set (§3.1); heavy compute is on demand on `LINDA`.
 
 ## 2. Rulings (user, 2026-11-28)
 
@@ -26,57 +26,103 @@ is optional.
 | D-13.1 | **Nextcloud data is archived.** The service is not the target; the data is. |
 | D-13.2 | **`local-nas` holds the duplicate archive.** Backblaze B2 remains as the offsite copy — it is **paid up** and is not to be cancelled in this phase. |
 | D-13.3 | **Remote cache and runners are late termination** — at least a one-month horizon from 2026-11-28. |
-| D-13.4 | **Essential services move to an onsite–offsite pair:** `local-nas` (onsite) and `remote-worker` (offsite), or equivalent deployment criteria agreed with the user. |
-| D-13.5 | **Final local shutdown:** `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha`. `alpha-one` is already offline. |
-| D-13.6 | **Fallback computing:** `terminal-zero` is adapted to fallback computing, **or** `display-1` is upgraded. The choice is an open decision (§7 O-2). |
+| D-13.4 | **Seed pair:** `local-nas` (onsite) and `remote-worker` (offsite), or equivalent deployment criteria. **Amended by D-13.12/D-14:** the local web gateway is `pillar-of-autum` paired with `remote-worker`; `local-nas` remains storage/forge/monitoring and is optional in the worst case. |
+| D-13.5 | **Final local shutdown (initial ruling, amended by D-13.10–D-13.13):** `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha`. `alpha-one` is already offline. **`LINDA`, `terminal-zero`, and `cortex-alpha` are retained as the minimal set; `terminal-nx-01` remains a release candidate.** |
+| D-13.6 | **Fallback computing:** `terminal-zero` is adapted to fallback computing, **or** `display-1` is upgraded. **Amended: both are retained in the minimal set — `terminal-zero` as the operator fallback, `display-1` as the minimal display/console.** |
 | D-13.7 | **Client sites:** contractual status awaited; no termination until advisory is complete. |
 | D-13.8 | **`hyperhyper` remains viable for the near future.** |
 | D-13.9 | **Documentation first; then merge `jb/phase-C`; then decommission on a new branch.** |
+| D-13.10 | **Worst-case minimal set:** `pillar-of-autum` + `display-1` + `cortex-alpha` + `terminal-zero`. These four must be prepared to run the minimal scenario. |
+| D-13.11 | **Heavy processing moves to `LINDA`:** all inference and other heavy compute; LINDA is the primary compute host and **last-stand primary virtualiser**, and is retained. |
+| D-13.12 | **`pillar-of-autum` subsumes all non-inference roles** and becomes the **primary local web gateway**, paired with `remote-worker`; later one may subsume the other (§7 O-10). |
+| D-13.13 | **`cortex-alpha` remains the local LAN gateway router**; a **mobile-data WAN** fallback may be required in the worst case. |
+| D-13.14 | **Low-power / low-bandwidth operation** is a design requirement for the local systems, not an afterthought. |
 
 ## 3. Target shape
 
+### 3.1 Worst-case minimal set
+
 ```
                          (offsite)                         (onsite)
-   clients ──TLS──▶  remote-worker  ◀── WireGuard ──▶  local-nas
-                     public web, ACME,                  ZFS storage,
-                     DNS/ingress edge                   MinIO archive,
-                                                        Gitea/LDAP?,
-                     │                                  Prometheus/Grafana,
-                     │                                  DNS/DHCP/WG hub?
-                     ▼                                        │
-                 Backblaze B2  ◀────── archive/offsite ────────┘
-                 (paid up; retained)
+   clients ──TLS──▶  remote-worker  ◀── WireGuard ──▶  cortex-alpha
+                     public web,                        LAN router/NAT,
+                     ACME, client sites                 DHCP/DNS, WG hub
+                          ▲                                 │
+                          │ pair                            │
+                     pillar-of-autum ◀──────────────────────┘
+                     local web gateway, TLS/ACME,
+                     LiteLLM control, Open-WebUI
+                          │
+                ┌─────────┴─────────┐
+          display-1             terminal-zero
+          minimal display       operator fallback
+
+   LINDA (on demand): inference, heavy compute, last-stand virtualiser, data/VM estate
+   local-nas (optional): storage/forge/monitoring; data duplicate; off in worst case
+   B2 (paid up): offsite archive
 ```
 
-The pair is the seed's **live core**. Everything not on it is either archived,
-powered down, or late-terminated (`remote-builder`, `gaming-host-1`).
+The four-system minimum is **`pillar-of-autum` + `display-1` + `cortex-alpha` +
+`terminal-zero`**. `LINDA` is brought up for heavy processing and virtualisation;
+`local-nas` and `remote-worker` are the seed pair but are optional under the
+worst-case load.
 
-### 3.1 Cortex-alpha roles must be replaced before shutdown
+### 3.2 Role map
 
-`cortex-alpha` is not just a host; it is the WAN gateway and WireGuard hub.
-Shutdown is gated on migrating:
+| Role | Minimal host | Notes |
+|---|---|---|
+| WAN router / NAT / firewall | `cortex-alpha` | mobile-data fallback required |
+| DHCP / DNS (dnsmasq) | `cortex-alpha` | local cache; low TTL |
+| WireGuard hub (`wireg0`, UDP 2108) | `cortex-alpha` | low-bandwidth operation |
+| Local web gateway / TLS / ACME | `pillar-of-autum` | paired with `remote-worker` |
+| LiteLLM control plane (`:8080`) | `pillar-of-autum` | **not inference** — backends on LINDA |
+| Open-WebUI (`:8081`) | `pillar-of-autum` | local UI |
+| Agent surface (zeroclaw) | `pillar-of-autum` or retired | harden before moving |
+| Inference / heavy compute | `LINDA` | on demand; primary compute |
+| Last-stand virtualisation | `LINDA` | libvirt / Windows VM estate |
+| Storage / archive | `LINDA` (last stand) / `local-nas` (optional) / B2 | duplicate before any power-down |
+| Operator fallback / console | `terminal-zero` | low power |
+| Minimal display / kiosk | `display-1` | low power |
+| Public web / client sites | `remote-worker` | pair; contractual scope |
 
-| Role | Current | Target (proposed) | Gate |
-|---|---|---|---|
-| WAN NAT / firewall | `cortex-alpha` | ISP router, or `local-nas` as gateway (needs a second NIC / VLAN design) | **O-1** |
-| DHCP / DNS (dnsmasq) | `cortex-alpha` | ISP router, or `local-nas` | O-1 |
-| WireGuard hub (`wireg0`, UDP 2108) | `cortex-alpha` | `local-nas` (WAN UDP forward required) | O-1 |
-| ACME DNS-01 | `cortex-alpha` + `remote-worker` | `remote-worker` | none — already capable |
-| LDAP | `cortex-alpha` | `local-nas` (if Gitea retained) or retire | **O-4** |
-| nginx vhosts | `cortex-alpha` | `local-nas` / `remote-worker` | O-4 |
+Pillar does **not** subsume bulk storage or ZFS roles — its 16 GB envelope and
+single-disk layout cannot hold the archive. “All roles excluding inference”
+means the service/gateway surface, not `local-nas`’s storage, MinIO, or forge
+data.
 
-### 3.2 LINDA data must move before shutdown
+### 3.3 Cortex-alpha remains the LAN gateway
+
+`cortex-alpha` is not being retired; it keeps the LAN gateway, DHCP/DNS, and
+WireGuard hub roles. The worst case adds a **mobile-data WAN path** (USB
+tether / 4G-5G modem) and low-bandwidth operation:
+
+| Role | Host | Worst-case requirement |
+|---|---|---|
+| WAN NAT / firewall | `cortex-alpha` | fail over to USB tether / mobile modem |
+| DHCP / DNS | `cortex-alpha` | local cache; low TTL; no external dependency |
+| WireGuard hub | `cortex-alpha` | survive high-latency, low-bandwidth links |
+| ACME DNS-01 | `cortex-alpha` / `remote-worker` | defer renewals if offline; keep valid certs |
+| LDAP | `cortex-alpha` | optional; local-nas if forge retained |
+| nginx vhosts | `cortex-alpha` / `pillar-of-autum` | local ingress only |
+
+### 3.4 LINDA is retained as primary compute
+
+LINDA is no longer a shutdown target. It is the primary compute host, the
+last-stand virtualiser, and the inference host. Its data is protected, not
+vacated:
 
 | Dataset | Used | Disposition |
 |---|---|---|
-| `bulk-storage/88-FS-V3` | 1.17 TB | copy to `local-nas` (primary), verify, then retain one cold copy |
-| `speed-storage/var-lib-libvirt` | 0.24 TB | archive to `local-nas` + B2; Windows VM is not re-raised in this phase |
-| LINDA home / documents / photos | (subset) | triage; copy irreplaceable to `local-nas` |
-| `speed-storage/nix` | 0.50 TB | discard (rebuildable) |
-| `speed-storage/steam-library-win` | 1.66 TB | discard (re-downloadable) |
+| `bulk-storage/88-FS-V3` | 1.17 TB | keep; duplicate to `local-nas` / cold disk |
+| `speed-storage/var-lib-libvirt` | 0.24 TB | keep for last-stand virtualisation; archive to B2 |
+| LINDA home / documents / photos | (subset) | triage; keep; duplicate irreplaceable |
+| Inference models | (current) | keep on LINDA; start on demand |
+| `speed-storage/nix` | 0.50 TB | prune under low-power mode |
+| `speed-storage/steam-library-win` | 1.66 TB | prune under low-power mode |
 
-Capacity check: `local-nas` has ~3.67 TB free on `bulk-storage` and ~1.65 TB
-free on `archive`; the irreplaceable LINDA subset fits after triage.
+Capacity remains a concern: `local-nas` has ~3.67 TB free on `bulk-storage` and
+~1.65 TB free on `archive`; LINDA’s pools are ~95% allocated, so the low-power
+mode must prune `/nix` and Steam before adding copies.
 
 ## 4. Service migration matrix
 
@@ -84,17 +130,20 @@ free on `archive`; the irreplaceable LINDA subset fits after triage.
 |---|---|---|---|
 | Nextcloud (data) | `remote-worker` + B2 | archive on `local-nas`; B2 copy retained | **Gate 0** — export + verify before disabling |
 | Nextcloud (service) | `remote-worker` | retire, or read-only archive UI | O-3 |
-| MinIO / backup buckets | `local-nas` | stays | — |
-| Gitea + LDAP | `local-nas` + `cortex-alpha` | `local-nas` (if retained) | O-4 |
-| Prometheus / Grafana | `local-nas` | stays | — |
+| LiteLLM gateway (control plane) | `alpha-three` | **`pillar-of-autum`** | Gate 2 — move with Open-WebUI |
+| Open-WebUI | `alpha-three` | **`pillar-of-autum`** | Gate 2 — co-located with LiteLLM |
+| zeroclaw / agent surface | `alpha-three` | `pillar-of-autum` **only after hardening**, else retire | O-5 |
+| Inference / heavy compute | `LINDA`, `cluster-box`, `pillar-of-autum` | **`LINDA` primary**; pillar local Ollama manual/optional | D-13.11 |
+| Windows VM estate | `LINDA` | **retain** for last-stand virtualisation; B2 archive | D-13.11 |
+| MinIO / backup buckets | `local-nas` | stays; optional in worst case | — |
+| Gitea + LDAP | `local-nas` + `cortex-alpha` | `local-nas` (if retained); optional | O-4 |
+| Prometheus / Grafana | `local-nas` | stays; optional in worst case | — |
 | Public web / client sites | `remote-worker` | stays pending advisory | D-13.7 |
-| ACME | `remote-worker` (+ cortex) | `remote-worker` | — |
-| DNS / DHCP / WG hub | `cortex-alpha` | `local-nas` or ISP router | O-1 |
+| ACME / TLS | `alpha-three` / `remote-worker` / `cortex-alpha` | `remote-worker` edge + `pillar-of-autum` local | Gate 2 |
+| DNS / DHCP / WG hub | `cortex-alpha` | **stays**; mobile-data WAN fallback | D-13.13 |
 | Cache + CI runners | `remote-builder` | late termination ≥ 1 month | D-13.3 |
-| AI stack | `LINDA`, `alpha-three`, `pillar-of-autum` | retire/defer; `hyperhyper` viable | D-13.8 |
-| Windows VM estate | `LINDA` | archive only | Gate 0 |
 | Game server backups | `gaming-host-1` → MinIO/B2 | verify B2 copy; pull final local copy | Gate 0 |
-| Print controller | `print-controller` | status open | O-5 |
+| Print controller | `print-controller` | off in minimal mode | O-5 |
 
 ## 5. Seed manifest
 
@@ -102,37 +151,45 @@ free on `archive`; the irreplaceable LINDA subset fits after triage.
 |---|---|---|
 | Source | `git bundle --all` + `flake.lock` + `goldens/`; tag `last-known-good-2026-11-28` | clone bundle in `/tmp`; `git fsck` |
 | Keys | secrix ciphertext + John88 master key + host/WG keys, two offline copies | decrypt a sample secrix file on an authorised host |
-| Data | one verified copy on `local-nas`; one offsite (B2, paid up) or cold disk | `rclone check`; checksum manifest |
+| Data | one verified copy on `LINDA` and/or `local-nas`; one offsite (B2, paid up) or cold disk | `rclone check`; checksum manifest |
 | Boot media | `x86-bootstrap`, `arm-bootstrap`, NixOS ISO, optional `nix copy --to file://` closure | boot in a VM / spare disk |
 | Rebuild proof | restore drill: bundle → secrets → `nixos-install` → topology edit → ACME | completed once before transit |
 
 ## 6. Decommission order
 
 1. **Gate 0 — preserve.** Tag/bundle repo; verify key custody; export Nextcloud
-   bucket and MinIO/B2 archives to `local-nas`; pull gaming-host-1 final
-   backups; stop uploads only after verification.
-2. **Gate 1 — replace the hub.** Stand up DNS/DHCP/WG on `local-nas` (or ISP
-   router), test from outside, then retire `cortex-alpha`.
-3. **Gate 2 — retire workstations.** Move LINDA data, archive the VM estate,
-   adapt `terminal-zero` (or upgrade `display-1`), then shut down `LINDA` and
-   `terminal-nx-01`.
-4. **Gate 3 — late terminations.** `remote-builder` at the end of the
-   one-month window; `gaming-host-1` once its backups are verified.
-5. **Gate 4 — clean.** Remove stale DDNS records; revoke keys/tokens; wipe
+   bucket and MinIO/B2 archives; pull gaming-host-1 final backups; stop uploads
+   only after verification.
+2. **Gate 1 — minimal set.** Prepare `cortex-alpha` (LAN router, DHCP/DNS/WG,
+   mobile-data WAN fallback), `pillar-of-autum` (web gateway, LiteLLM control,
+   Open-WebUI), `display-1` (minimal display), and `terminal-zero` (operator
+   fallback). Validate with LINDA and `local-nas` powered off.
+3. **Gate 2 — compute consolidation.** Move inference and heavy processing to
+   `LINDA`; move LiteLLM/Open-WebUI to `pillar-of-autum`; release `alpha-three`
+   after cutover; keep LINDA’s VM estate for last-stand virtualisation.
+4. **Gate 3 — pair.** Establish `pillar-of-autum` // `remote-worker` ingress;
+   decide whether pillar or remote-worker subsumes the other (O-10).
+5. **Gate 4 — late terminations.** `remote-builder` at the end of the one-month
+   window; `gaming-host-1` after backups; `alpha-one` mothball/release;
+   `terminal-nx-01` release after data preservation.
+6. **Gate 5 — clean.** Remove stale DDNS records; revoke keys/tokens; wipe
    disks before disposal; record the final seed manifest.
 
 ## 7. Open decisions
 
 | ID | Decision | Blocks |
 |---|---|---|
-| O-1 | Gateway replacement: ISP router vs `local-nas` vs new device (NIC/VLAN design) | `cortex-alpha` shutdown |
-| O-2 | Fallback computing: re-task `terminal-zero` vs upgrade `display-1` | `terminal-zero` / `LINDA` shutdown |
+| O-1 | **Mobile-data WAN path** for `cortex-alpha`: USB tether vs 4G/5G modem vs phone hotspot; carrier/data budget | worst-case LAN connectivity |
+| O-2 | **Resolved by D-13.10/D-13.6:** both `terminal-zero` (operator fallback) and `display-1` (minimal display) are retained. Role split still to be detailed. | — |
 | O-3 | Nextcloud: retire entirely or expose a read-only archive | Nextcloud service retirement |
-| O-4 | Gitea/LDAP: retain on `local-nas` or retire with the forge | LDAP/cortex shutdown |
-| O-5 | Disposition of `alpha-three`, `pillar-of-autum`, `print-controller`, Pi estate | physical fold-down |
+| O-4 | Gitea/LDAP: retain on `local-nas` or retire with the forge | optional services |
+| O-5 | Disposition of `alpha-three`, `terminal-nx-01`, `print-controller`, Pi estate; **`pillar-of-autum` is retained** | physical fold-down |
 | O-6 | Client-site contractual advisory | `remote-worker` scope |
-| O-7 | Data retention / destruction schedule | Gate 4 |
+| O-7 | Data retention / destruction schedule | Gate 5 |
 | O-8 | Keep `remote-builder` beyond one month or go fully dark | late termination |
+| O-9 | **Low-power / low-bandwidth budgets:** power ceiling, monthly data cap, acceptable model sizes, sync windows | minimal-mode validation |
+| O-10 | **Pillar ↔ remote-worker subsumption direction** and timing | Gate 3 |
+| O-11 | Whether `zeroclaw` is retired or hardened and moved to pillar | Gate 2 |
 
 ## 8. Guardrails
 
@@ -143,3 +200,20 @@ free on `archive`; the irreplaceable LINDA subset fits after triage.
   are intentional and get user-authorised goldens on the decommission branch.
 - No `nix flake update`; no deploys from the frozen branch.
 - Revoke credentials after every host retirement; wipe disks before disposal.
+
+### 8.1 Low-power / low-bandwidth rules
+
+- **LINDA is on-demand.** Do not autostart Ollama, model loads, or heavy VMs.
+  Start compute for a job, then release it.
+- **Pillar is the gateway, not an inference node.** Keep LiteLLM/Open-WebUI
+  small; leave pillar’s Ollama manual and single-model.
+- **Cortex survives degraded WAN.** Mobile-data fallback, local DNS cache, low
+  TTLs, deferred ACME renewals, and no WAN-dependent boot path.
+- **Disable or slow the background load:** rclone syncs, Prometheus scrape
+  frequency, Grafana, CI runners, print services, ARM builds, model pulls.
+- **No large transfers in the minimal window.** Stage updates and archives
+  deliberately; compress; respect the data cap (O-9).
+- **Power discipline:** CPU governor/power profile, idle disk spin-down, unused
+  radios/GPU off, display blanking, no always-on monitors.
+- **Local console first:** `display-1` and `terminal-zero` must provide a usable
+  console without the LAN or WAN.

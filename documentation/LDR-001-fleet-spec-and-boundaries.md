@@ -1,15 +1,16 @@
 # LDR-001 — Fleet Spec, Tracks & Architecture Boundaries
 
 **Type:** Living Decision Record (one living document — corrections in place, never forked)
-**Version:** 1.6
+**Version:** 1.7
 **Date:** 2026-11-28
 **Author:** USS-Voyager (Captain), for user QA review
-**Status:** **D-01 … D-13 RESOLVED** (D-01…D-07 2026-10-05; D-08 staging/production
+**Status:** **D-01 … D-14 RESOLVED** (D-01…D-07 2026-10-05; D-08 staging/production
 2026-11-04; D-09…D-11 mayo-split/structure 2026-11-11; D-12 secret-sauce
-2026-11-12; **D-13 economic fold-down 2026-11-28**). **Fold-down is ACTIVE:**
-`jb/phase-C` @ `a555af0` is the frozen last-known-good; decommissioning proceeds
-on `folddown/decommission`. **P4 is PAUSED**; P1–P3 remain complete. Open
-sub-decisions of D-13 are O-1…O-8 in `documentation/folddown-and-transit.md`.
+2026-11-12; D-13 economic fold-down 2026-11-28; **D-14 minimal scenario
+2026-11-28**). **Fold-down is ACTIVE:** `jb/phase-C` @ `a555af0` is the frozen
+last-known-good; decommissioning proceeds on `folddown/decommission`. **P4 is
+PAUSED**; P1–P3 remain complete. Open sub-decisions are O-1…O-11 in
+`documentation/folddown-and-transit.md`.
 Non-blocking design questions remain (Q-01, Q-02; Q-03 answered by D-08, Q-04 by D-12).
 
 Registers: **R\*** = resolved fact · **F\*** = finding/fault · **D-\*** = decision · **R-F\*** = remediation action
@@ -103,15 +104,19 @@ prior tracks are paused or suspended.
 
 | Item | Ruling |
 |---|---|
-| Seed pair | `local-nas` (onsite) // `remote-worker` (offsite) |
+| Minimal set | `pillar-of-autum` + `display-1` + `cortex-alpha` + `terminal-zero` |
+| Heavy compute | `LINDA` — primary compute and last-stand virtualiser (on demand) |
+| Local web gateway | `pillar-of-autum` — all non-inference roles; paired with `remote-worker` |
+| LAN gateway | `cortex-alpha` — router/NAT/DHCP/DNS/WG; mobile-data WAN fallback |
+| Seed pair | `local-nas` (onsite) // `remote-worker` (offsite); optional in worst case |
 | Nextcloud | data archived; duplicate on `local-nas`; B2 retained (paid up) |
 | Remote cache/runners | late termination, ≥ 1 month |
-| Final local shutdown | `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha` (`alpha-one` already offline) |
-| Fallback computing | adapt `terminal-zero` **or** upgrade `display-1` (O-2) |
+| Release/mothball | `alpha-three`, `terminal-nx-01`, `gaming-host-1`, `alpha-one` |
+| Low-power/bandwidth | design requirement for local systems |
 | Client sites | contractual advisory pending |
 | `hyperhyper` | viable near future |
 
-Doctrine, service matrix, and open decisions O-1…O-8:
+Doctrine, service matrix, and open decisions O-1…O-11:
 `documentation/folddown-and-transit.md`.
 
 ## 3. Known Faults Register — FOR USER REVIEW
@@ -166,10 +171,10 @@ Severity: **critical / major / minor**. Status: **open** (needs user call or wor
 
 | F-36 | **Provider/subscription inventory is not recorded in-repo** — hosts, domains, mail, B2, API credits; costs cannot be audited from the tree | major | open — D-13; record in operations-runbooks |
 | F-37 | **B2 is Nextcloud's primary object store** (`nextcloud-darthpjb`), not just an offsite copy; cancellation or loss of the bucket destroys Nextcloud data | critical | open — Gate 0: export + verify to `local-nas` before any B2 change |
-| F-38 | **`cortex-alpha` is the WAN gateway + WireGuard hub**, not only a host; shutdown severs the onsite–offsite pair unless NAT/DNS/WG are replaced | critical | open — O-1 |
-| F-39 | **Fallback computing is unresolved** — `terminal-zero` re-task vs `display-1` upgrade; both are shutdown-adjacent | major | open — O-2 |
+| F-38 | **`cortex-alpha` is the WAN gateway + WireGuard hub**; retained by D-14, but needs a **mobile-data WAN** fallback for the worst case | critical | open — O-1 (mobile-data path) |
+| F-39 | ~~Fallback computing unresolved~~ **resolved by D-14:** both `terminal-zero` (operator fallback) and `display-1` (minimal display) are retained | major | resolved — role split detail remains |
 | F-40 | **Client-site contracts** (`csfinancialconsulting.com`, `csfincon.us`) unknown; `remote-worker` scope depends on advisory | major | open — O-6 |
-| F-41 | **LINDA data/VM migration capacity** — ~1.4 TB irreplaceable plus 0.24 TB VM estate must land on `local-nas` before shutdown | major | open — Gate 2 |
+| F-41 | **LINDA retention/capacity** — ~1.4 TB irreplaceable plus 0.24 TB VM estate stay on LINDA; duplicates to `local-nas`/B2 are required, but LINDA is no longer vacated | major | open — Gate 2 |
 | F-42 | **`hyperhyper` is external to this flake** (100+ cores / 1 TB RAM); ownership and billing are not recorded | minor | open — O-5/O-8 |
 
 **Superseded/moot:** vLLM-era pending items (Qwen3.8 CPU testing, Phase 6.3) — see `archive/`.
@@ -298,10 +303,10 @@ Phased, deliberate (Phase Discipline). Service definitions port out slowly.
 
 ## 7. Close
 
-**Version 1.6 — 2026-11-28.**
-**Next action:** documentation merged; create `folddown/decommission` and execute
-Gate 0 (preserve/export) after O-1 and O-2 are ruled. See
-`documentation/folddown-and-transit.md`.
+**Version 1.7 — 2026-11-28.**
+**Next action:** execute Gate 0 (preserve/export), then Gate 1 (minimal set).
+Rule O-1 (mobile-data WAN) and O-9 (low-power/data budgets) to unblock the
+four-system minimum. See `documentation/folddown-and-transit.md`.
 
 ### Decisions resolved (user rulings, 2026-10-05)
 
@@ -320,7 +325,8 @@ Gate 0 (preserve/export) after O-1 and O-2 are ruled. See
 | **D-11** | **Structure assurance as nix flake checks (2026-11-11).** The structure-assurance methods are enforced as `checks."x86_64-linux"` in the consuming repos, not as documentation. Lint scripts live in **`mayo:lib/mayo/lints/`** (Mayo layer, reached via `mayoLib.lints.*` — mayo stays input-free; checks are wired where they bind): `layer-boundary` (Ketchup ↔ Mayo never import each other — split-readiness), `api-freeze` (consumers touch only `topology_library.nix` / `mayo_library.nix`; bare `${mayo.lib}` directory refs allowed), `anti-vendor` (mayo-owned files never reappear under `lib/` — D-10), `d08-lint` (machine repos: no ciphertext, no `age -d`, `secrets/` fileless, no root escapes — D-08). Eval-time asserts: `split-ready` (layer APIs resolve from consumer seams alone) and `known-hosts-identity` (D-08 clause 6: every wired machine holds the full canonical `mkKnownHosts` set; extras allowed; bootstrap/minimal/test/external machines excluded — `arm-bootstrap`, `beta-one`, `bargman-greeter-vm`, `cluster-box`, `x86-bootstrap`). **Execution semantics (critical):** `nix flake check` only *builds* its checks — a bare `writeShellApplication` check never runs its lint. All executable checks are `writeShellApplication` apps wrapped in `runCommand` (`mkLintCheck`) so violations fail the build; eval asserts use `throw` at evaluation. `checks.deadnix` was fixed accordingly; `golden-validation` remains app/CI-invoked (impure, cannot run sandboxed). Plan: `opencode/plans/structure-checks-PLAN.md`. |
 | **D-12** | **Secret-Sauce boundary — CI extraction, dashboard extraction, orphan prune (user rulings 2026-11-12).** (1) The CI engine moves to a new **public** repo `github.com/Bargman-Tech/nix-github-ci` (`lib.mkCi` + `lib.ciLibrary` + `generate/validate-ci-workflow` apps), consumed gitlab-ci-style (`nix-github-ci.url` input → `lib.mkCi { … fleet = { exclusions, profileTarget, x86TimeoutMinutes, ipScanExcludes }; }` → app re-export). Fleet data (machine names, VPN range, timeouts) stays parent-side — forced by the public-repo demarkation; `goldens/ci.json` + `check-ci` remain parent-side golden tooling. (2) `genDashboard.nix` + `dashboard_templates/` extract to **mayo's Mayo layer** (`mayo:lib/mayo/monitoring/`), reached via `mayoLib.monitoring.{genDashboard,dashboards}`; `datasource` and the fleet presentation data (`workstationHosts`, `labelOverrides`) are injected from the parent (`services/prometheus.nix` + `lib/monitoring/inventory.nix`, which stays parent-side — it reads `self`); dashboard outputs proven byte-identical (9/9 sha256, same store path). (3) Orphan prune: `tests/topology/{mkRegistry,genNginx}.nix`, `tests/topology-validation.nix`, `tests/test-hub-of-hubs.nix`, `scripts/validate-topology.sh` (broken — probed 8 deleted files), `.github/workflows/ci.yml.example`. Mayo's `anti-vendor` list now also guards `ci_library.nix`/`mk-ci.nix` and the monitoring files. Plan: `opencode/plans/secret-sauce-PLAN.md`. |
 
-| **D-13** | **Economic fold-down to the minimal seed (user rulings, 2026-11-28).** (1) **Freeze:** `jb/phase-C` @ `a555af0` is the last-known-good reference; documentation merged to `main`; decommissioning proceeds on `folddown/decommission`. No deploys, no `nix flake update`, no golden regeneration on the frozen revision. (2) **Target:** onsite–offsite pair `local-nas` // `remote-worker`; essential services migrate there or are retired. (3) **Nextcloud data is archived** with a duplicate on `local-nas`; Backblaze B2 is paid up and retained as the offsite copy. (4) **Remote cache/runners** (`remote-builder`) are late termination, ≥ 1 month. (5) **Final local shutdown:** `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha` (`alpha-one` already offline). (6) **Fallback computing:** adapt `terminal-zero` or upgrade `display-1` (O-2). (7) **Client sites** await contractual advisory (O-6). (8) **`hyperhyper` remains viable.** Open sub-decisions O-1…O-8 and the service matrix live in `documentation/folddown-and-transit.md`. |
+| **D-13** | **Economic fold-down to the minimal seed (user rulings, 2026-11-28).** (1) **Freeze:** `jb/phase-C` @ `a555af0` is the last-known-good reference; documentation merged to `main`; decommissioning proceeds on `folddown/decommission`. No deploys, no `nix flake update`, no golden regeneration on the frozen revision. (2) **Target:** onsite–offsite pair `local-nas` // `remote-worker`; essential services migrate there or are retired. (3) **Nextcloud data is archived** with a duplicate on `local-nas`; Backblaze B2 is paid up and retained as the offsite copy. (4) **Remote cache/runners** (`remote-builder`) are late termination, ≥ 1 month. (5) **Final local shutdown:** `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha` (`alpha-one` already offline). (6) **Fallback computing:** adapt `terminal-zero` or upgrade `display-1` (O-2). (7) **Client sites** await contractual advisory (O-6). (8) **`hyperhyper` remains viable.** (9) **D-13.5 and D-13.6 are amended by D-14:** `LINDA`, `terminal-zero`, and `cortex-alpha` are retained in the minimal set; `terminal-nx-01` remains a release candidate. Open sub-decisions O-1…O-11 and the service matrix live in `documentation/folddown-and-transit.md`. |
+| **D-14** | **Minimal scenario and low-power mode (user rulings, 2026-11-28).** (1) **Worst-case minimum:** `pillar-of-autum` + `display-1` + `cortex-alpha` + `terminal-zero`; these must run a minimal scenario. (2) **Heavy processing and inference move to `LINDA`** as primary compute host and **last-stand primary virtualiser**; LINDA is retained (amending D-13.5). (3) **`pillar-of-autum` subsumes all non-inference service roles** and becomes the **primary local web gateway**, paired with `remote-worker`; one may later subsume the other (O-10). It does not subsume bulk storage/ZFS. (4) **`cortex-alpha` remains the LAN gateway router** (NAT/firewall, DHCP/DNS, WireGuard hub); a **mobile-data WAN** fallback may be required (O-1). (5) **`terminal-zero` and `display-1` are both retained** — operator fallback and minimal display respectively (amending D-13.6). (6) **Low-power and low-bandwidth operation** is a design requirement: LINDA on demand, no autostart model loads, pillar as gateway not inference, degraded-WAN tolerance, deferred syncs/renewals, and local console first. Full doctrine: `documentation/folddown-and-transit.md`. |
 
 ### Open questions (non-blocking, design detail for P1/P2)
 

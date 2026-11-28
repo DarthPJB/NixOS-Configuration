@@ -1,16 +1,20 @@
 # AI Infrastructure Stack
 
-> **SUSPENDED (2026-11-28, LDR-001 D-13).** LINDA and `alpha-three` are in the
-> fold-down; `hyperhyper` remains viable for the near future. This document
-> describes the pre-fold-down stack and is not a deployment instruction.
+> **TRANSITIONING (2026-11-28, LDR-001 D-13/D-14).** Inference and heavy
+> processing consolidate on **LINDA** (primary compute, on demand). **Pillar**
+> becomes the non-inference gateway (LiteLLM control plane + Open-WebUI);
+> **alpha-three** is released after cutover. `hyperhyper` remains viable for
+> the near future. This document describes the pre-fold-down stack; use the
+> fold-down doctrine for the target.
 
 Self-hosted inference for the Bargman-Tech fleet, using Ollama behind one
 LiteLLM gateway (vLLM is available as a managed-service engine but is not
 deployed).
 
-**Status**: Ollama-primary deployed — Ollama (LINDA, pillar-of-autum) + LiteLLM
-gateway live; `modules/vllm.nix` exists but no machine enables it
-**Last updated**: 2026-10-05
+**Status**: Transitioning — inference on LINDA (on demand); pillar runs the
+gateway; alpha-three release candidate; `modules/vllm.nix` exists but no
+machine enables it
+**Last updated**: 2026-11-28
 
 The evidence and decision behind this architecture are recorded in
 [`ai-inference-findings.md`](ai-inference-findings.md). The prior vLLM-only

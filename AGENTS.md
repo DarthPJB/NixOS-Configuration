@@ -11,28 +11,35 @@ project planning (see opencode/plans/), deployments (see documentation/operation
 (architecture, recreation doctrine, backup strategy) and the living plan at
 opencode/plans/windows-gpu-passthrough-PLAN.md.
 
-> ## FLEET FOLD-DOWN — 2026-11-28 (LDR-001 D-13)
+> ## FLEET FOLD-DOWN — 2026-11-28 (LDR-001 D-13/D-14)
 >
 > Economic fold-down is **ACTIVE**. `jb/phase-C` @ `a555af0` is the **frozen
 > last-known-good** reference; its documentation was merged to `main`, and all
 > decommissioning proceeds on `folddown/decommission`. **No deploys, no
 > `nix flake update`, no golden regeneration** on the frozen revision.
 >
-> Target: the onsite–offsite pair **`local-nas` // `remote-worker`**. Final
-> local shutdown: **`LINDA`, `terminal-nx-01`, `terminal-zero`,
-> `cortex-alpha`** (`alpha-one` already offline). Nextcloud data is archived
-> with a duplicate on `local-nas`; Backblaze B2 is paid up and retained as the
-> offsite copy; `remote-builder` cache/runners are late termination (≥ 1
-> month); `hyperhyper` remains viable. Doctrine and open decisions:
-> `documentation/folddown-and-transit.md`. Current plans (`phase4-portout`,
-> Windows GPU passthrough, Fabrication Forge) are **PAUSED**.
+> **Minimal scenario:** `pillar-of-autum` + `display-1` + `cortex-alpha` +
+> `terminal-zero`. `LINDA` is the **primary compute host and last-stand
+> virtualiser** (on demand); `local-nas` // `remote-worker` are the seed pair,
+> optional under worst-case load. `pillar-of-autum` becomes the primary local
+> web gateway (all non-inference roles); `cortex-alpha` remains the LAN gateway
+> router with a mobile-data WAN fallback. `alpha-three`, `terminal-nx-01`,
+> `gaming-host-1`, and `alpha-one` are release/mothball candidates. Nextcloud
+> data is archived with a duplicate; Backblaze B2 is paid up and retained;
+> `remote-builder` cache/runners are late termination (≥ 1 month); `hyperhyper`
+> remains viable. Low-power/low-bandwidth operation is a design requirement.
+> Doctrine and open decisions: `documentation/folddown-and-transit.md`. Current
+> plans (`phase4-portout`, Windows GPU passthrough, Fabrication Forge) are
+> **PAUSED**.
 
 ## Current Issues — 2026-11-28 (fold-down)
 
 **Fold-down supersedes the Phase 4 frontier.** The target is the minimal seed,
-not further extraction. Essential services move to `local-nas` // `remote-worker`;
-everything else is archived, powered down, or late-terminated. Open decisions
-O-1…O-8 in `documentation/folddown-and-transit.md` gate the shutdown order.
+not further extraction. The four-system minimum is `pillar-of-autum` +
+`display-1` + `cortex-alpha` + `terminal-zero`; heavy compute moves to `LINDA`;
+`pillar-of-autum` is the local web gateway; `cortex-alpha` stays the LAN router.
+Everything else is archived, powered down, or late-terminated. Open decisions
+O-1…O-11 in `documentation/folddown-and-transit.md` gate the order.
 
 
 **Boundary program COMPLETE.** The mayo split (`opencode/plans/mayo-split-PLAN.md`,
@@ -256,11 +263,13 @@ storage-array, display-0 — preserved in `flake.nix` `dormantConfigurations` fo
 goldens, excluded from `nixosConfigurations` to prevent accidental deployment).
 **22 golden files** in `goldens/`: 20 machine goldens (x86-bootstrap has none)
 plus `ci.json` and `bargman-greeter-vm.json`.
-**Fold-down state (2026-11-28, D-13):** `alpha-one` is offline; `LINDA`,
-`terminal-nx-01`, `terminal-zero`, and `cortex-alpha` are final local shutdown;
-`local-nas` // `remote-worker` are the retained onsite–offsite pair. Machine
-configs, topology, and goldens stay in-tree as the frozen rebuild blueprint —
-they are not deleted during decommissioning.
+**Fold-down state (2026-11-28, D-13/D-14):** minimal set is `pillar-of-autum`
++ `display-1` + `cortex-alpha` + `terminal-zero`; `LINDA` is retained as primary
+compute and last-stand virtualiser (on demand); `local-nas` // `remote-worker`
+are the seed pair, optional under worst-case load. `alpha-one` is offline;
+`alpha-three`, `terminal-nx-01`, `gaming-host-1`, and `alpha-one` are
+release/mothball candidates. Machine configs, topology, and goldens stay in-tree
+as the frozen rebuild blueprint — they are not deleted during decommissioning.
 **Unmanaged fleet member:** `cluster-box` — external passthrough from the
 `Malayalam` flake (owned and operated by dlyon on GitLab; John88 holds
 architectural authority only). Not covered by topology transforms, golden tests,
