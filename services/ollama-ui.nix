@@ -29,7 +29,9 @@ in
     environment = {
       # Internal URL — open-webui is on the same machine as LiteLLM.
       # Using the external URL would round-trip through nginx TLS unnecessarily.
-      OPENAI_API_BASE_URL = "http://127.0.0.1:8080";
+      # Follow the LiteLLM port so the gateway can move to :4000 without
+      # leaving the UI pointed at Prometheus's :8080.
+      OPENAI_API_BASE_URL = "http://127.0.0.1:${toString config.services.litellm.port}";
     };
     # Environment file must contain OPENAI_API_KEY for LiteLLM authentication.
     # Encrypted from secrets/litellm-openai-env via secrix.

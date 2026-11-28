@@ -1,4 +1,10 @@
-{ fqdn, listen-addr }:
+{ fqdn
+, listen-addr
+, grafana-listen-addr ? listen-addr
+, retention-time ? "0d"
+, retention-size ? null
+, firewall-interface ? null
+}:
 { pkgs
 , config
 , lib
@@ -74,7 +80,9 @@ in
     enable = true;
     listenAddress = "${listen-addr}";
     port = 8080;
-    retentionTime = "0d";
+    retentionTime = retention-time;
+    extraFlags = lib.optional (retention-size != null)
+      "--storage.tsdb.retention.size=${retention-size}";
     globalConfig.scrape_interval = "30s";
     scrapeConfigs = [
       {
@@ -341,7 +349,7 @@ in
       security.secret_key = "file://${config.secrix.system.secrets.grafana_secret_key.decrypted.path}";
       server = {
         protocol = "http";
-        http_addr = "10.88.127.3";
+        http_addr = grafana-listen-addr;
         http_port = 3101;
         enable_gzip = true;
         domain = "${graphana-dn}";
@@ -380,8 +388,16 @@ in
       };
     };
   };
-  networking.firewall.allowedTCPPorts = [
-    config.services.prometheus.port
-    config.services.grafana.settings.server.http_port
-  ];
+  networking.firewall =
+    let
+      ports = [
+        config.services.prometheus.port
+        config.services.grafana.settings.server.http_port
+      ];
+    in
+    if firewall-interface == null then {
+      allowedTCPPorts = ports;
+    } else {
+      interfaces.${firewall-interface}.allowedTCPPorts = ports;
+    };
 }

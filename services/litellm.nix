@@ -238,7 +238,8 @@
     {
       enable = true;
       stateDir = "/var/lib/litellm"; # upstream default; alpha-three has no /speed-storage
-      port = 8080;
+      # Port comes from services.litellm.port (upstream default 8080); the
+      # fold-down sets 4000 on pillar so Prometheus can keep :8080.
       host = "127.0.0.1"; # nginx fronts TLS; HTTP never leaves localhost
       package = unstable.litellm;
       settings = {
