@@ -4,6 +4,8 @@
 , retention-time ? "0d"
 , retention-size ? null
 , firewall-interface ? null
+, litellm-target ? "10.88.127.107:8080"
+, litellm-hostname ? "alpha-three"
 }:
 { pkgs
 , config
@@ -115,7 +117,7 @@ in
           }
         ];
       }
-      # LiteLLM gateway on alpha-three (10.88.127.107:8080)
+      # LiteLLM gateway — alpha-three during rollback, pillar after cutover.
       # Exposes /metrics via callbacks = [ "prometheus" ].
       {
         job_name = "litellm";
@@ -123,11 +125,11 @@ in
         static_configs = [
           {
             labels = {
-              hostname = "alpha-three";
+              hostname = litellm-hostname;
               role = "gateway";
             };
             targets = [
-              "10.88.127.107:8080"
+              litellm-target
             ];
           }
         ];
@@ -160,6 +162,7 @@ in
           {
             targets = [
               "10.88.127.3:${toString self.nixosConfigurations.local-nas.config.services.prometheus.exporters.node.port}"
+              "10.88.127.110:${toString self.nixosConfigurations.pillar-of-autum.config.services.prometheus.exporters.node.port}"
               "10.88.127.1:${toString self.nixosConfigurations.cortex-alpha.config.services.prometheus.exporters.node.port}"
               "10.88.127.20:${toString self.nixosConfigurations.terminal-zero.config.services.prometheus.exporters.node.port}"
               "10.88.127.21:${toString self.nixosConfigurations.terminal-nx-01.config.services.prometheus.exporters.node.port}"
@@ -228,6 +231,7 @@ in
           {
             targets = [
               "10.88.127.3:${toString self.nixosConfigurations.local-nas.config.services.prometheus.exporters.smartctl.port}"
+              "10.88.127.110:${toString self.nixosConfigurations.pillar-of-autum.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.1:${toString self.nixosConfigurations.cortex-alpha.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.88:${toString self.nixosConfigurations.LINDA.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.52:${toString self.nixosConfigurations.gaming-host-1.config.services.prometheus.exporters.smartctl.port}"
