@@ -1,5 +1,10 @@
 # Windows GPU Passthrough Restoration — Living Plan (LDR)
 
+> **PAUSED (2026-11-28, LDR-001 D-13).** LINDA is on the final local-shutdown
+> list. The VM estate (`speed-storage/var-lib-libvirt`, ~0.24 TB) and the
+> B2/MinIO copies must be exported and verified before LINDA is powered down.
+> Do not resume host/VM mutation during decommissioning.
+
 **Machine:** LINDA (AMD Threadripper workstation) — NOT gaming-host-1
 **Goal:** Actively run the Windows gaming VM with GPU passthrough using the
 prior working stack (GTX 1050 + Looking Glass + Scream; ASMedia USB

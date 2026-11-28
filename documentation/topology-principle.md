@@ -1,5 +1,9 @@
 # Topology Generator Principle
 
+> **FOLD-DOWN NOTE (2026-11-28, LDR-001 D-13).** The principle is unchanged, but
+> the frozen topology data is a historical rebuild reference, not a live
+> deployment target. See `documentation/folddown-and-transit.md`.
+
 **This document is the canonical source for the architecture principle.**
 
 ## The Principle

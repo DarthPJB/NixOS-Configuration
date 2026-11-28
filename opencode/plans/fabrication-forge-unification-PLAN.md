@@ -1,5 +1,9 @@
 # Fabrication Forge Unification Plan
 
+> **PAUSED (2026-11-28, LDR-001 D-13).** Gitea/LDAP run on `local-nas` and
+> `cortex-alpha`; their retention is open decision O-4 in
+> `documentation/folddown-and-transit.md`. This plan is retained as history.
+
 **Date:** 2026-09-20
 **Status:** Executed — implementation deviated from original frame-canonical design
 **Branch:** `feat/config-codeforge`

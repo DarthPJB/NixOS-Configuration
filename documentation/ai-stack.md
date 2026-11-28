@@ -1,5 +1,9 @@
 # AI Infrastructure Stack
 
+> **SUSPENDED (2026-11-28, LDR-001 D-13).** LINDA and `alpha-three` are in the
+> fold-down; `hyperhyper` remains viable for the near future. This document
+> describes the pre-fold-down stack and is not a deployment instruction.
+
 Self-hosted inference for the Bargman-Tech fleet, using Ollama behind one
 LiteLLM gateway (vLLM is available as a managed-service engine but is not
 deployed).
@@ -274,10 +278,10 @@ The inactive large-model port 8003 scrape has been removed. Ollama does not
 provide vLLM-equivalent native metrics; node-level memory and CPU metrics remain
 available for its 96 GiB service envelope.
 
-Grafana dashboards (generated — `lib/topology/dashboard_templates/`):
+Grafana dashboards (generated — `mayo:lib/mayo/monitoring/dashboard_templates/`):
 
-- `lib/topology/dashboard_templates/ai-systems.nix`
-- `lib/topology/dashboard_templates/ai-inference.nix`
+- `mayo:lib/mayo/monitoring/dashboard_templates/ai-systems.nix`
+- `mayo:lib/mayo/monitoring/dashboard_templates/ai-inference.nix`
 
 ## Declarative Validation
 
