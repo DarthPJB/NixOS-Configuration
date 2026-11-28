@@ -4,10 +4,11 @@
 **Frozen reference:** `jb/phase-C` @ `a555af0` — tag `last-known-good-2026-11-28`
 **Doctrine:** [`documentation/folddown-and-transit.md`](../../documentation/folddown-and-transit.md)
 **Status:** ACTIVE — Gate 0 in progress (0.9–0.10 backup/telemetry verification
-pending). Gate 1 blocked on O-1/O-9/O-12; Gate 2 (local-nas black box) blocked
-on Gate 0.9–0.10, Gate 1, O-4, and O-13; Gate 4 on O-10. `LINDA` is retained as
-primary compute and last-stand virtualiser; `cortex-alpha` is retained as LAN
-gateway.
+pending). Gate 1 blocked on O-1/O-9/O-12; Gate 2 (LiteLLM + database
+consolidation) blocked on Gate 1 and O-14; Gate 3 (local-nas black box) blocked
+on Gate 0.9–0.10, Gate 1, Gate 2, O-4, and O-13; Gate 4 on O-10. `LINDA` is
+retained as primary compute and last-stand virtualiser; `cortex-alpha` is
+retained as LAN gateway.
 **Progress (2026-11-28):** 0.1–0.3 complete — tag pushed; bundle created at
 `/speed-storage/bargman-tech/folddown-2026-11-28/` and clone/`fsck` verified;
 `flake.lock` + `goldens/` copied with SHA256SUMS. Second physical offline copy
@@ -54,17 +55,39 @@ pools and **not** in B2/MinIO backups.
    plane**, and Open-WebUI; do **not** enable local inference.
 3. `display-1`: minimal display/console path.
 4. `terminal-zero`: operator fallback computing; local console without WAN.
-5. **Move Prometheus/Grafana to pillar**: Prometheus `:9090` (LiteLLM owns
-   `:8080`), Grafana `:3101`; cap retention; update vhosts/DNS; verify with
-   local-nas off.
-6. Validate with `LINDA` and `local-nas` powered off: DHCP/DNS, WG, web UI,
+5. **Stand up Prometheus/Grafana on pillar**: Prometheus `:9090` (LiteLLM owns
+   `:8080`), Grafana `:3101`; cap retention; update vhosts/DNS.
+6. **Copy the telemetry (D-16):** stop local-nas Prometheus, copy
+   `/var/lib/prometheus2/data` (2.4 GiB) to pillar's data dir, restore
+   ownership, start pillar Prometheus against it, and verify block count/time
+   range and a historical query. Copy `/var/lib/grafana` (103 MiB) only if
+   Grafana state continuity is wanted.
+7. Validate with `LINDA` and `local-nas` powered off: DHCP/DNS, WG, web UI,
    console, monitoring, deferred cert renewal.
-7. Set the low-power/data budgets (O-9) and record them.
+8. Set the low-power/data budgets (O-9) and record them.
 
 **Acceptance:** the four-system minimum operates a full internal scenario,
-including monitoring without local-nas.
+including historical monitoring without local-nas.
 
-## Gate 2 — local-nas black box (blocked: Gate 0, Gate 1, O-4)
+## Gate 2 — Compute and database consolidation (blocked: Gate 1)
+
+1. Move inference and heavy processing to `LINDA`; define which backends start
+   on demand and which stay resident.
+2. Move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`; keep
+   `127.0.0.1` co-location; cut DNS/vhosts over with rollback to alpha-three.
+3. **Migrate the PostgreSQL `litellm` database off local-nas** (dump/restore to
+   a pillar Postgres, or rule SQLite); update `DATABASE_URL`; verify keys and
+   spend logs.
+4. Retain LINDA’s `var-lib-libvirt` as the last-stand VM estate; verify the B2
+   copy.
+5. Release `alpha-three` after cutover; drop its NVIDIA exporter/tooling.
+6. Preserve `terminal-nx-01` data; release it.
+
+**Acceptance:** inference works from LINDA; gateway and LiteLLM DB work from
+pillar; alpha-three can be powered off without service loss; VM estate restores
+from two copies.
+
+## Gate 3 — local-nas black box (blocked: Gate 0, Gate 1, Gate 2, O-4)
 
 1. Confirm backup integrity (Gate 0.9) and telemetry inventory (0.10).
 2. Resolve O-4: migrate Gitea/LDAP off local-nas or retire with the forge.
@@ -72,25 +95,10 @@ including monitoring without local-nas.
    telemetry black box.
 4. Label the chassis and disks; record what is on them; do not wipe, re-import,
    or repurpose without a user ruling.
-5. Keep the old Prometheus TSDB on the black box unless O-13 rules a copy to
-   pillar.
+5. Keep the source TSDB copy on the black box; the pillar copy is the live one.
 
-**Acceptance:** local-nas is off; monitoring continues on pillar; the black box
-is intact and documented.
-
-## Gate 3 — Compute consolidation (blocked: Gate 1)
-
-1. Move inference and heavy processing to `LINDA`; define which backends start
-   on demand and which stay resident.
-2. Move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`; keep
-   `127.0.0.1` co-location; cut DNS/vhosts over with rollback to alpha-three.
-3. Retain LINDA’s `var-lib-libvirt` as the last-stand VM estate; verify the B2
-   copy.
-4. Release `alpha-three` after cutover; drop its NVIDIA exporter/tooling.
-5. Preserve `terminal-nx-01` data; release it.
-
-**Acceptance:** inference works from LINDA; gateway works from pillar; alpha-three
-can be powered off without service loss; VM estate restores from two copies.
+**Acceptance:** local-nas is off; monitoring and LiteLLM continue on pillar; the
+black box is intact and documented.
 
 ## Gate 4 — Pair (blocked: O-10)
 
@@ -118,6 +126,52 @@ can be powered off without service loss; VM estate restores from two copies.
 2. Revoke runner, API, and provider tokens tied to retired hosts.
 3. Wipe every disk leaving the premises (ZFS labels, VM images, SSH keys).
 4. Record the final seed manifest, storage locations, and key custody.
+
+---
+
+## Transfer requirements — Prometheus + LiteLLM
+
+### Prometheus / Grafana → pillar
+
+- **Code:** parameterise Grafana’s hardcoded `http_addr`; move Prometheus to
+  `:9090` (LiteLLM owns `:8080`); set a retention/size cap; restrict firewall
+  to `wireg0`; prune local-nas/decommissioned targets; add pillar self-scrape.
+- **Pillar:** import `services/prometheus.nix` with `listen-addr =
+  "10.88.127.110"`; verify disk (165 GB free) and RAM (14 GB) headroom.
+- **Data:** stop local-nas Prometheus; copy `/var/lib/prometheus2/data`
+  (2.4 GiB, 23 blocks); restore `prometheus:prometheus` ownership; start
+  pillar Prometheus against it; verify a historical query. Copy
+  `/var/lib/grafana` (103 MiB) only if state continuity is wanted.
+- **Ingress:** update cortex vhosts `prometheus`/`grafana` to proxy to
+  `10.88.127.110:9090` / `:3101`; DNS names stay on cortex.
+- **Goldens:** `local-nas`, `pillar-of-autum`, `cortex-alpha`.
+
+### LiteLLM / Open-WebUI → pillar
+
+- **Code:** import `services/litellm.nix` + `services/ollama-ui.nix` on pillar;
+  copy the backend block; point pillar’s local backend at `127.0.0.1:11434`;
+  remove or mark optional any pillar backends if inference is LINDA-only.
+- **Secrets:** `litellm-env`, `litellm-master`, `open-webui-env`.
+- **Database:** PostgreSQL `litellm` lives on local-nas
+  (`/bulk-storage/postgres`). Dump/restore to a pillar Postgres (or rule
+  SQLite), update `DATABASE_URL`, and verify keys/spend logs **before** the
+  black box is sealed.
+- **Ports:** LiteLLM `:8080`, Open-WebUI `:8081`, Prometheus `:9090`, Grafana
+  `:3101`, nginx `:443`.
+- **Ingress:** move `agentic-gateway`/`ollama` vhosts to cortex (existing
+  wildcard; proxy to pillar) or to pillar with its own ACME; update DNS
+  `agentic-gateway`/`ollama`; preserve 1200 s proxy timeouts.
+- **Monitoring:** update LiteLLM `/metrics` scrape from `10.88.127.107:8080`
+  to pillar.
+- **State:** copy `/var/lib/open-webui` if chat/user state matters.
+- **Cutover:** keep alpha-three running; test `/v1/models`, `/health`, a LINDA
+  completion, and the UI; then release alpha-three.
+- **Goldens:** `alpha-three`, `pillar-of-autum`, `cortex-alpha`.
+
+### Gate dependency
+
+Gate 1: Prometheus/Grafana + TSDB copy. Gate 2: LiteLLM/UI + DB migration +
+alpha-three release. Gate 3: local-nas black box.
 
 ---
 

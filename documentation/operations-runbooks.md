@@ -83,15 +83,19 @@ Consolidated reference for operational procedures, security model, and secret ma
    uploads only after verification.
 2. **Gate 1 — Minimal set and monitoring.** Prepare `cortex-alpha` (including
    mobile-data WAN), `pillar-of-autum` (gateway + LiteLLM control + Open-WebUI
-   + **Prometheus/Grafana**), `display-1`, and `terminal-zero`. Move Prometheus
-   to pillar `:9090`; verify monitoring works without local-nas.
-3. **Gate 2 — local-nas black box.** After Gate 0 verification and Gate 1
-   monitoring cutover, power down `local-nas`; retain disks/arrays as the data
-   and telemetry black box. Do not wipe or repurpose. Resolve O-4 first if
-   Gitea/LDAP must survive.
-4. **Gate 3 — Compute consolidation.** Move inference/heavy processing to
-   `LINDA`; move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`;
-   release `alpha-three` after cutover; retain LINDA’s VM estate.
+   + **Prometheus/Grafana**), `display-1`, and `terminal-zero`. Stand up pillar
+   Prometheus `:9090`; then stop local-nas Prometheus, copy
+   `/var/lib/prometheus2/data` (2.4 GiB) to pillar, restore ownership, start
+   and verify historical queries (D-16). Verify monitoring works without
+   local-nas.
+3. **Gate 2 — Compute and database consolidation.** Move inference/heavy
+   processing to `LINDA`; move LiteLLM/Open-WebUI from `alpha-three` to
+   `pillar-of-autum`; **migrate the PostgreSQL `litellm` database off
+   local-nas**; release `alpha-three` after cutover; retain LINDA’s VM estate.
+4. **Gate 3 — local-nas black box.** After Gate 0 verification, Gate 1
+   monitoring cutover, and Gate 2 database migration, power down `local-nas`;
+   retain disks/arrays as the data and telemetry black box. Do not wipe or
+   repurpose. Resolve O-4 first if Gitea/LDAP must survive.
 5. **Gate 4 — Pair.** Establish `pillar-of-autum` // `remote-worker` ingress;
    decide subsumption direction (O-10).
 6. **Gate 5 — Late terminations.** `remote-builder` at the end of the
@@ -104,8 +108,10 @@ Consolidated reference for operational procedures, security model, and secret ma
 
 - With only the four minimum systems powered: LAN DHCP/DNS, WireGuard, internal
   web UI, local console, and monitoring (pillar) all work.
-- With `local-nas` powered off: Prometheus/Grafana continue; missing local-nas
-  targets are expected, not alerts.
+- After the TSDB copy: pillar returns historical queries spanning the
+  2026-11-12 → 2026-11-28 blocks.
+- With `local-nas` powered off: Prometheus/Grafana and LiteLLM continue;
+  missing local-nas targets are expected, not alerts.
 - With `LINDA` added: inference and the last-stand VM start on demand.
 - With the WAN removed: cortex fails over to mobile data; internal services
   remain reachable; cert renewals defer cleanly.

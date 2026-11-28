@@ -37,7 +37,8 @@ minimum is the four-system set (§3.1); heavy compute is on demand on `LINDA`.
 | D-13.12 | **`pillar-of-autum` subsumes all non-inference roles** and becomes the **primary local web gateway**, paired with `remote-worker`; later one may subsume the other (§7 O-10). |
 | D-13.13 | **`cortex-alpha` remains the local LAN gateway router**; a **mobile-data WAN** fallback may be required in the worst case. |
 | D-13.14 | **Low-power / low-bandwidth operation** is a design requirement for the local systems, not an afterthought. |
-| D-15 | **Monitoring reroute and local-nas black box (2026-11-28).** Prometheus/Grafana move off `local-nas` to **`pillar-of-autum`** (recommended; `remote-builder` only as a temporary fallback). After backup integrity is verified, `local-nas` is **mothballed as a black box of data and telemetry** — powered down, disks/arrays retained, not wiped or repurposed. Historical telemetry stays on the black box; new metrics start on pillar unless a TSDB copy is explicitly requested. Measured 2026-11-28: `/var/lib/prometheus2/data` is **2.4 GiB** (23 blocks; WAL 209 MiB) on local-nas root ext4, plus 103 MiB Grafana state. |
+| D-15 | **Monitoring reroute and local-nas black box (2026-11-28).** Prometheus/Grafana move off `local-nas` to **`pillar-of-autum`** (recommended; `remote-builder` only as a temporary fallback). After backup integrity is verified, `local-nas` is **mothballed as a black box of data and telemetry** — powered down, disks/arrays retained, not wiped or repurposed. Measured 2026-11-28: `/var/lib/prometheus2/data` is **2.4 GiB** (23 blocks; WAL 209 MiB) on local-nas root ext4, plus 103 MiB Grafana state. |
+| D-16 | **Telemetry copy to pillar (2026-11-28).** Once the pillar Prometheus instance is stood up, **stop the local-nas Prometheus, copy `/var/lib/prometheus2/data` (2.4 GiB, 23 blocks) to pillar, restore ownership, and start pillar Prometheus against the copied data**; verify block count and historical queries. Copy the 103 MiB Grafana state if continuity is wanted (dashboards themselves regenerate from Nix). The source remains on `local-nas` until the copy is verified. **LiteLLM’s PostgreSQL `litellm` database must also migrate off `local-nas` before the black box is sealed.** |
 
 ## 3. Target shape
 
@@ -137,6 +138,8 @@ mode must prune `/nix` and Steam before adding copies.
 | Nextcloud (service) | `remote-worker` | retire, or read-only archive UI | O-3 |
 | LiteLLM gateway (control plane) | `alpha-three` | **`pillar-of-autum`** | Gate 2 — move with Open-WebUI |
 | Open-WebUI | `alpha-three` | **`pillar-of-autum`** | Gate 2 — co-located with LiteLLM |
+| **LiteLLM database** (PostgreSQL `litellm`) | `local-nas` | **`pillar-of-autum`** — new Postgres | Gate 2 — must precede black box |
+| **Prometheus TSDB history** | `local-nas` | **copy to pillar** after instance is up | Gate 1 — D-16 |
 | zeroclaw / agent surface | `alpha-three` | `pillar-of-autum` **only after hardening**, else retire | O-5 |
 | Inference / heavy compute | `LINDA`, `cluster-box`, `pillar-of-autum` | **`LINDA` primary**; pillar local Ollama manual/optional | D-13.11 |
 | Windows VM estate | `LINDA` | **retain** for last-stand virtualisation; B2 archive | D-13.11 |
@@ -172,15 +175,17 @@ mode must prune `/nix` and Steam before adding copies.
    DHCP/DNS/WG, mobile-data WAN fallback), `pillar-of-autum` (web gateway,
    LiteLLM control, Open-WebUI, **Prometheus/Grafana on port 9090/3101**),
    `display-1` (minimal display), and `terminal-zero` (operator fallback).
-   Validate with LINDA and `local-nas` powered off; confirm monitoring works
-   without local-nas.
-3. **Gate 2 — local-nas black box.** After Gate 0 verification and Gate 1
-   monitoring cutover, power down `local-nas`; retain its disks/arrays as a
-   black box of data and telemetry; do not wipe or repurpose. Resolve O-4 first
-   if Gitea/LDAP must survive.
-4. **Gate 3 — compute consolidation.** Move inference and heavy processing to
-   `LINDA`; move LiteLLM/Open-WebUI to `pillar-of-autum`; release `alpha-three`
+   Stand up pillar Prometheus, then **copy the 2.4 GiB local-nas TSDB to it**
+   (D-16), restore ownership, and verify historical queries. Validate with
+   LINDA and `local-nas` powered off.
+3. **Gate 2 — compute and database consolidation.** Move inference and heavy
+   processing to `LINDA`; move LiteLLM/Open-WebUI to `pillar-of-autum`; migrate
+   the PostgreSQL `litellm` database off `local-nas`; release `alpha-three`
    after cutover; keep LINDA’s VM estate for last-stand virtualisation.
+4. **Gate 3 — local-nas black box.** After Gate 0 verification, Gate 1
+   monitoring cutover, and Gate 2 database migration, power down `local-nas`;
+   retain its disks/arrays as a black box of data and telemetry; do not wipe or
+   repurpose. Resolve O-4 first if Gitea/LDAP must survive.
 5. **Gate 4 — pair.** Establish `pillar-of-autum` // `remote-worker` ingress;
    decide whether pillar or remote-worker subsumes the other (O-10).
 6. **Gate 5 — late terminations.** `remote-builder` at the end of the one-month
@@ -203,9 +208,10 @@ mode must prune `/nix` and Steam before adding copies.
 | O-8 | Keep `remote-builder` beyond one month or go fully dark | late termination |
 | O-9 | **Low-power / low-bandwidth budgets:** power ceiling, monthly data cap, acceptable model sizes, sync windows | minimal-mode validation |
 | O-10 | **Pillar ↔ remote-worker subsumption direction** and timing | Gate 4 |
-| O-11 | Whether `zeroclaw` is retired or hardened and moved to pillar | Gate 3 |
+| O-11 | Whether `zeroclaw` is retired or hardened and moved to pillar | Gate 2 |
 | O-12 | **Monitoring target and retention:** pillar (recommended) vs remote-builder; Prometheus port 9090; retention/size cap; scrape-interval reduction | Gate 1 |
-| O-13 | **Historical telemetry:** leave the TSDB on the local-nas black box, or copy/migrate it to pillar | Gate 2 |
+| O-13 | **Resolved by D-16:** copy the TSDB to pillar; Grafana state copy optional (103 MiB) | — |
+| O-14 | **LiteLLM database:** new PostgreSQL on pillar vs SQLite vs another host; dump/restore window | Gate 2 |
 
 ## 8. Guardrails
 

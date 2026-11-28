@@ -27,9 +27,11 @@ opencode/plans/windows-gpu-passthrough-PLAN.md.
 > router with a mobile-data WAN fallback. `alpha-three`, `terminal-nx-01`,
 > `gaming-host-1`, and `alpha-one` are release/mothball candidates. Nextcloud
 > data is archived with a duplicate; Backblaze B2 is paid up and retained;
-> **Prometheus/Grafana move to `pillar-of-autum`** (`:9090`/`:3101`), and
+> **Prometheus/Grafana move to `pillar-of-autum`** (`:9090`/`:3101`); the
+> **2.4 GiB TSDB is copied to pillar once its Prometheus is up** (D-16), and
 > **`local-nas` becomes a powered-down black box of data and telemetry** after
-> backup integrity verification. `remote-builder` cache/runners are late
+> backup integrity verification. LiteLLM’s PostgreSQL DB must migrate before
+> the black box is sealed. `remote-builder` cache/runners are late
 > termination (≥ 1 month); `hyperhyper` remains viable. Low-power/low-bandwidth
 > operation is a design requirement. Doctrine and open decisions:
 > `documentation/folddown-and-transit.md`. Current plans (`phase4-portout`,

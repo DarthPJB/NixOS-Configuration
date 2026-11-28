@@ -1,17 +1,17 @@
 # LDR-001 — Fleet Spec, Tracks & Architecture Boundaries
 
 **Type:** Living Decision Record (one living document — corrections in place, never forked)
-**Version:** 1.8
+**Version:** 1.9
 **Date:** 2026-11-28
 **Author:** USS-Voyager (Captain), for user QA review
-**Status:** **D-01 … D-15 RESOLVED** (D-01…D-07 2026-10-05; D-08 staging/production
+**Status:** **D-01 … D-16 RESOLVED** (D-01…D-07 2026-10-05; D-08 staging/production
 2026-11-04; D-09…D-11 mayo-split/structure 2026-11-11; D-12 secret-sauce
 2026-11-12; D-13 economic fold-down 2026-11-28; D-14 minimal scenario
-2026-11-28; **D-15 monitoring reroute / local-nas black box 2026-11-28**).
-**Fold-down is ACTIVE:** `jb/phase-C` @ `a555af0` is the frozen last-known-good;
-decommissioning proceeds on `folddown/decommission`. **P4 is PAUSED**; P1–P3
-remain complete. Open sub-decisions are O-1…O-13 in
-`documentation/folddown-and-transit.md`.
+2026-11-28; D-15 monitoring reroute / local-nas black box 2026-11-28;
+**D-16 telemetry copy to pillar 2026-11-28**). **Fold-down is ACTIVE:**
+`jb/phase-C` @ `a555af0` is the frozen last-known-good; decommissioning proceeds
+on `folddown/decommission`. **P4 is PAUSED**; P1–P3 remain complete. Open
+sub-decisions are O-1…O-14 in `documentation/folddown-and-transit.md`.
 Non-blocking design questions remain (Q-01, Q-02; Q-03 answered by D-08, Q-04 by D-12).
 
 Registers: **R\*** = resolved fact · **F\*** = finding/fault · **D-\*** = decision · **R-F\*** = remediation action
@@ -111,6 +111,8 @@ prior tracks are paused or suspended.
 | LAN gateway | `cortex-alpha` — router/NAT/DHCP/DNS/WG; mobile-data WAN fallback |
 | Live pair | `pillar-of-autum` (onsite) // `remote-worker` (offsite); `local-nas` is the data/telemetry black box |
 | Monitoring | **`pillar-of-autum`** — Prometheus `:9090`, Grafana `:3101`; retention cap |
+| Telemetry copy | 2.4 GiB TSDB + 103 MiB Grafana → pillar after instance is up (D-16) |
+| LiteLLM database | PostgreSQL `litellm` migrates off `local-nas` to pillar before black box (O-14) |
 | Local-nas | **black box** of data/telemetry after backup verification; powered down, disks intact |
 | Nextcloud | data archived; duplicate on `local-nas`; B2 retained (paid up) |
 | Remote cache/runners | late termination, ≥ 1 month |
@@ -119,7 +121,7 @@ prior tracks are paused or suspended.
 | Client sites | contractual advisory pending |
 | `hyperhyper` | viable near future |
 
-Doctrine, service matrix, and open decisions O-1…O-13:
+Doctrine, service matrix, and open decisions O-1…O-14:
 `documentation/folddown-and-transit.md`.
 
 ## 3. Known Faults Register — FOR USER REVIEW
@@ -183,7 +185,8 @@ Severity: **critical / major / minor**. Status: **open** (needs user call or wor
 | F-44 | `services/prometheus.nix` hardcodes Grafana `http_addr = "10.88.127.3"`; moving the stack requires parameterising the listen address | major | open — implementation detail |
 | F-45 | Prometheus module uses port **8080**, which collides with LiteLLM on pillar; use **9090** (vhost/topology change) | major | open — O-12 |
 | F-46 | Prometheus retention is **`0d` (unlimited)** with ~39,785 head series; measured 2026-11-28 at `/var/lib/prometheus2/data`: **2.4 GiB**, 23 blocks, WAL 209 MiB; pillar needs a retention/size cap or periodic export | major | open — O-12 |
-| F-47 | `local-nas` holds historical Prometheus/Grafana telemetry; the black-box ruling requires preserving it in place unless O-13 copies it | major | open — O-13 |
+| F-47 | `local-nas` holds historical Prometheus/Grafana telemetry; the black-box ruling requires preserving it in place; D-16 now copies it to pillar | major | resolved — D-16 |
+| F-48 | **LiteLLM's PostgreSQL `litellm` database lives on `local-nas`** (`/bulk-storage/postgres`); sealing the black box without migrating it strands LiteLLM’s keys/spend logs | critical | open — O-14, Gate 2 |
 
 **Superseded/moot:** vLLM-era pending items (Qwen3.8 CPU testing, Phase 6.3) — see `archive/`.
 
@@ -311,11 +314,12 @@ Phased, deliberate (Phase Discipline). Service definitions port out slowly.
 
 ## 7. Close
 
-**Version 1.8 — 2026-11-28.**
-**Next action:** execute Gate 0 (preserve/verify), then Gate 1 (minimal set +
-monitoring on pillar). Rule O-1 (mobile-data WAN), O-9 (low-power/data budgets),
-O-12 (monitoring retention/port), and O-13 (TSDB history) to unblock the
-four-system minimum and the local-nas black box. See
+**Version 1.9 — 2026-11-28.**
+**Next action:** execute Gate 0 (preserve/verify), then Gate 1 (minimal set,
+monitoring on pillar, D-16 TSDB copy). Rule O-1 (mobile-data WAN), O-9
+(low-power/data budgets), O-12 (monitoring retention/port), and O-14 (LiteLLM
+database target) to unblock the four-system minimum and the local-nas black box.
+See
 `documentation/folddown-and-transit.md`.
 
 ### Decisions resolved (user rulings, 2026-10-05)
@@ -338,6 +342,7 @@ four-system minimum and the local-nas black box. See
 | **D-13** | **Economic fold-down to the minimal seed (user rulings, 2026-11-28).** (1) **Freeze:** `jb/phase-C` @ `a555af0` is the last-known-good reference; documentation merged to `main`; decommissioning proceeds on `folddown/decommission`. No deploys, no `nix flake update`, no golden regeneration on the frozen revision. (2) **Target:** onsite–offsite pair `local-nas` // `remote-worker`; essential services migrate there or are retired. (3) **Nextcloud data is archived** with a duplicate on `local-nas`; Backblaze B2 is paid up and retained as the offsite copy. (4) **Remote cache/runners** (`remote-builder`) are late termination, ≥ 1 month. (5) **Final local shutdown:** `LINDA`, `terminal-nx-01`, `terminal-zero`, `cortex-alpha` (`alpha-one` already offline). (6) **Fallback computing:** adapt `terminal-zero` or upgrade `display-1` (O-2). (7) **Client sites** await contractual advisory (O-6). (8) **`hyperhyper` remains viable.** (9) **D-13.4, D-13.5, and D-13.6 are amended by D-14/D-15:** `pillar-of-autum` is the local web gateway paired with `remote-worker`; `LINDA`, `terminal-zero`, and `cortex-alpha` are retained in the minimal set; `terminal-nx-01` remains a release candidate; monitoring moves to pillar and `local-nas` becomes the data/telemetry black box. Open sub-decisions O-1…O-13 and the service matrix live in `documentation/folddown-and-transit.md`. |
 | **D-14** | **Minimal scenario and low-power mode (user rulings, 2026-11-28).** (1) **Worst-case minimum:** `pillar-of-autum` + `display-1` + `cortex-alpha` + `terminal-zero`; these must run a minimal scenario. (2) **Heavy processing and inference move to `LINDA`** as primary compute host and **last-stand primary virtualiser**; LINDA is retained (amending D-13.5). (3) **`pillar-of-autum` subsumes all non-inference service roles** and becomes the **primary local web gateway**, paired with `remote-worker`; one may later subsume the other (O-10). It does not subsume bulk storage/ZFS. (4) **`cortex-alpha` remains the LAN gateway router** (NAT/firewall, DHCP/DNS, WireGuard hub); a **mobile-data WAN** fallback may be required (O-1). (5) **`terminal-zero` and `display-1` are both retained** — operator fallback and minimal display respectively (amending D-13.6). (6) **Low-power and low-bandwidth operation** is a design requirement: LINDA on demand, no autostart model loads, pillar as gateway not inference, degraded-WAN tolerance, deferred syncs/renewals, and local console first. Full doctrine: `documentation/folddown-and-transit.md`. |
 | **D-15** | **Monitoring reroute and local-nas black box (user ruling, 2026-11-28).** (1) Prometheus/Grafana move off `local-nas` to **`pillar-of-autum`** — recommended target; `remote-builder` is only a temporary fallback (24 GB free, late termination). (2) Prometheus moves to **`:9090`** because LiteLLM owns `:8080`; Grafana stays `:3101`; the listen address must be parameterised (F-44). (3) Retention/size must be capped (F-46); the old TSDB stays on the black box unless O-13 rules a copy. (4) After backup integrity is verified, `local-nas` is **mothballed as a black box of data and telemetry** — powered down, disks/arrays retained, **not wiped or repurposed**. (5) Gitea/LDAP must be migrated or retired (O-4) before the black box is sealed. |
+| **D-16** | **Telemetry copy to pillar (user ruling, 2026-11-28).** Once pillar has a Prometheus instance, **stop the local-nas Prometheus, copy `/var/lib/prometheus2/data` (2.4 GiB, 23 blocks; earliest 2026-11-12T18:00Z, latest 2026-11-28T02:08Z) to pillar, restore ownership, and start pillar Prometheus against the copied data**; verify block count and a historical query. Copy `/var/lib/grafana` (103 MiB) if Grafana state continuity is wanted; dashboards regenerate from Nix. The source stays on `local-nas` until verified. **LiteLLM’s PostgreSQL `litellm` database must also migrate before the black box is sealed.** |
 
 ### Open questions (non-blocking, design detail for P1/P2)
 
