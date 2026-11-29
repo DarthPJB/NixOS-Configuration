@@ -19,6 +19,7 @@ let
   inherit (lib.strings) concatStringsSep;
   prometheus-dn = "prometheus.${fqdn}";
   graphana-dn = "grafana.${fqdn}";
+  hostConfig = name: self.nixosConfigurations.${name} or self.dormantConfigurations.${name};
 
   # Topology registry to generate scrape targets — Ketchup API
   # (topology + host management — mayo-split Step 3b); topologyDir is this
@@ -110,8 +111,8 @@ in
             };
             targets = [
               "10.88.127.88:${toString self.nixosConfigurations.LINDA.config.services.prometheus.exporters.nvidia-gpu.port}"
-              "10.88.127.107:${toString self.nixosConfigurations.alpha-three.config.services.prometheus.exporters.nvidia-gpu.port}"
-              "10.88.127.108:${toString self.nixosConfigurations.alpha-one.config.services.prometheus.exporters.nvidia-gpu.port}"
+              "10.88.127.107:${toString (hostConfig "alpha-three").config.services.prometheus.exporters.nvidia-gpu.port}"
+              "10.88.127.108:${toString (hostConfig "alpha-one").config.services.prometheus.exporters.nvidia-gpu.port}"
               "10.88.127.21:${toString self.nixosConfigurations.terminal-nx-01.config.services.prometheus.exporters.nvidia-gpu.port}"
             ];
           }
@@ -170,13 +171,13 @@ in
               # display-0 moved to dormantConfigurations
               "10.88.127.50:${toString self.nixosConfigurations.remote-worker.config.services.prometheus.exporters.node.port}"
               "10.88.127.51:${toString self.nixosConfigurations.remote-builder.config.services.prometheus.exporters.node.port}"
-              "10.88.127.52:${toString self.nixosConfigurations.gaming-host-1.config.services.prometheus.exporters.node.port}"
+              "10.88.127.52:${toString (hostConfig "gaming-host-1").config.services.prometheus.exporters.node.port}"
               "10.88.127.88:${toString self.nixosConfigurations.LINDA.config.services.prometheus.exporters.node.port}"
               "10.88.127.41:${toString self.nixosConfigurations.display-1.config.services.prometheus.exporters.node.port}"
               "10.88.127.42:${toString self.nixosConfigurations.display-2.config.services.prometheus.exporters.node.port}"
               "10.88.127.43:${toString self.nixosConfigurations.arm-builder.config.services.prometheus.exporters.node.port}"
-              "10.88.127.108:${toString self.nixosConfigurations.alpha-one.config.services.prometheus.exporters.node.port}"
-              "10.88.127.107:${toString self.nixosConfigurations.alpha-three.config.services.prometheus.exporters.node.port}"
+              "10.88.127.108:${toString (hostConfig "alpha-one").config.services.prometheus.exporters.node.port}"
+              "10.88.127.107:${toString (hostConfig "alpha-three").config.services.prometheus.exporters.node.port}"
               # display-0 dormant
             ];
           }
@@ -234,13 +235,13 @@ in
               "10.88.127.110:${toString self.nixosConfigurations.pillar-of-autum.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.1:${toString self.nixosConfigurations.cortex-alpha.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.88:${toString self.nixosConfigurations.LINDA.config.services.prometheus.exporters.smartctl.port}"
-              "10.88.127.52:${toString self.nixosConfigurations.gaming-host-1.config.services.prometheus.exporters.smartctl.port}"
+              "10.88.127.52:${toString (hostConfig "gaming-host-1").config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.50:${toString self.nixosConfigurations.remote-worker.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.51:${toString self.nixosConfigurations.remote-builder.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.20:${toString self.nixosConfigurations.terminal-zero.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.21:${toString self.nixosConfigurations.terminal-nx-01.config.services.prometheus.exporters.smartctl.port}"
-              "10.88.127.108:${toString self.nixosConfigurations.alpha-one.config.services.prometheus.exporters.smartctl.port}"
-              "10.88.127.107:${toString self.nixosConfigurations.alpha-three.config.services.prometheus.exporters.smartctl.port}"
+              "10.88.127.108:${toString (hostConfig "alpha-one").config.services.prometheus.exporters.smartctl.port}"
+              "10.88.127.107:${toString (hostConfig "alpha-three").config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.30:${toString self.nixosConfigurations.print-controller.config.services.prometheus.exporters.smartctl.port}"
               # display-0 moved to dormantConfigurations
               "10.88.127.41:${toString self.nixosConfigurations.display-1.config.services.prometheus.exporters.smartctl.port}"
