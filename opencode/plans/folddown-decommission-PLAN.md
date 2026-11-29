@@ -5,11 +5,12 @@
 **Doctrine:** [`documentation/folddown-and-transit.md`](../../documentation/folddown-and-transit.md)
 **Status:** ACTIVE — **Gate 3 complete** (local-nas powered down and dormant,
 2026-11-29). Monitoring and Grafana authentication are live on pillar.
-**Gate 1 residual:** `terminal-zero` is still offline; O-1 mobile WAN and O-9
-low-power/data budgets remain open. **Gate 2 residual:** optional
-Gitea/Open-WebUI/Nextcloud cleanup; alpha-three is released. Gate 4 (pair test)
-and Gate 5 (gaming-host-1 release) remain. Golden registration is deferred
-post-completion (N-2).
+**Gate 1 residual:** `terminal-zero` is powered on (old generation); validation
+and O-1 mobile WAN/O-9 low-power/data budgets remain. **Gate 2 residual:**
+optional Gitea/Open-WebUI/Nextcloud cleanup; alpha-three is released. Gate 4
+(pair test) remains; `gaming-host-1` is retired in configuration but still
+responds online, so final power-off/confirmation is outstanding. Golden
+registration is deferred post-completion (N-2).
 **Progress (2026-11-29):** TSDB copied to pillar and historical queries
 verified; local-nas Prometheus/Grafana source powered down; alpha-three released
 and dormant; LiteLLM active on pillar `:4000`; Grafana LDAP login confirmed with
@@ -65,8 +66,8 @@ pools and **not** in B2/MinIO backups.
    was copied to pillar; historical queries verified; local-nas Prometheus and
    Grafana are powered down with the host.
 7. Validate with `LINDA` and `local-nas` powered off: DHCP/DNS, WG, web UI,
-   console, monitoring, deferred cert renewal. **Remaining:** `terminal-zero`
-   is still offline and must be powered on and validated.
+   console, monitoring, deferred cert renewal. **`terminal-zero` is powered on
+   (old 2026-10-06 generation); validation remains.**
 8. Set the low-power/data budgets (O-9) and record them. **Open.**
 
 **Acceptance:** the four-system minimum operates a full internal scenario,
@@ -127,7 +128,9 @@ Gitea/Nextcloud data is accepted under D-19.
 
 ## Gate 5 — Releases
 
-1. `gaming-host-1`: terminate after Gate 0.8–0.9 verification and DNS removal.
+1. `gaming-host-1`: retired in configuration; final power-off/confirmation
+   outstanding (host still responded at 2026-11-29 15:44 UTC). DNS removal and
+   backup verification must be confirmed before declaring it fully retired.
 2. `alpha-one`: mothball in-tree; keep config + golden; no child repo.
 3. `remote-builder`: **retained medium priority** — do not terminate.
 4. `terminal-nx-01`: **retained high priority** — do not release.
@@ -144,12 +147,14 @@ Gitea/Nextcloud data is accepted under D-19.
 
 ## Next actions
 
-1. Power on and validate `terminal-zero`; close the remaining minimal-set gap.
+1. Validate `terminal-zero` on its current generation; close the remaining
+   minimal-set gap.
 2. Complete O-1 (mobile-data WAN) and O-9 (low-power/data budgets).
 3. Run Gate 4 pair tests: WG-only access, public/client vhosts, ACME renewal,
    and pillar fallback.
-4. Release `gaming-host-1` after final backup verification; it is currently
-   online but dormant.
+4. Confirm `gaming-host-1` is powered off and DNS/backups are removed or
+   verified; it is retired in configuration but still responded online at the
+   last check.
 5. Clean up remote-worker Nextcloud leftovers and confirm the Open-WebUI/forge
    disposition.
 6. Complete Gate 6: stale DDNS records, token revocation, WireGuard peer count,
@@ -232,10 +237,11 @@ Gitea/Nextcloud data is accepted under D-19.
 
 ### Gate dependency
 
-Gate 1: Prometheus/Grafana + TSDB copy **done**; terminal-zero and O-1/O-9
-remain. Gate 2: LiteLLM/UI + alpha-three release **done**; optional cleanup
-remains. Gate 3: local-nas black box **complete**. Gate 4 (pair test) and Gate 5
-(gaming-host-1 release) are next.
+Gate 1: Prometheus/Grafana + TSDB copy **done**; terminal-zero validation and
+O-1/O-9 remain. Gate 2: LiteLLM/UI + alpha-three release **done**; optional
+cleanup remains. Gate 3: local-nas black box **complete**. Gate 4 (pair test) is
+next; `gaming-host-1` is retired in configuration but final power-off is
+outstanding.
 
 ---
 
