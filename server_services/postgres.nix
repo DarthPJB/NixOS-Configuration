@@ -19,6 +19,9 @@ in
       inherit dataDir;
       authentication = ''
         local all all trust
+        # Co-located LiteLLM on pillar connects over loopback.
+        host all all 127.0.0.1/32 trust
+        host all all ::1/128 trust
         host all all 10.88.127.0/24 trust
       '';
       ensureUsers = [
