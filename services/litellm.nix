@@ -1,4 +1,4 @@
-{ config, lib, pkgs, unstable, ... }:
+{ config, lib, unstable, ... }:
 {
   options.services.litellm.backends = lib.mkOption {
     type = lib.types.attrsOf (
@@ -171,24 +171,6 @@
   # of services.litellm.environment would replace its option defaults
   # (SCARF_NO_ANALYTICS etc.) instead of merging with them.
   config.systemd.services.litellm.environment.HOME = "${config.services.litellm.stateDir}";
-
-  # LiteLLM's Prisma bootstrap invokes Node/npm. The nixpkgs Python package
-  # carries prisma but not a usable Node runtime; without this, enabling
-  # DATABASE_URL fails with "No module named nodeenv". Use the packaged Node
-  # and let Prisma cache its CLI under the service state directory.
-  config.systemd.services.litellm.path = [ pkgs.nodejs pkgs.bash ];
-  config.systemd.services.litellm.environment = {
-    PRISMA_USE_GLOBAL_NODE = "true";
-    PRISMA_USE_NODEJS_BIN = "false";
-    # Prisma has no linux-nixos prebuilt; NixOS is glibc, so use the
-    # Debian glibc/OpenSSL 3 target. The checksum file for this target exists.
-    PRISMA_CLI_BINARY_TARGETS = "debian-openssl-3.0.x";
-    PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING = "1";
-    # Prisma's runtime platform probe still asks for linux-nixos; point it at
-    # the Debian glibc engines that npm installed above.
-    PRISMA_QUERY_ENGINE_BINARY = "/var/lib/litellm/.cache/prisma-python/binaries/5.17.0/393aa359c9ad4a4bb28630fb5613f9c281cde053/node_modules/@prisma/engines/query-engine-debian-openssl-3.0.x";
-    PRISMA_SCHEMA_ENGINE_BINARY = "/var/lib/litellm/.cache/prisma-python/binaries/5.17.0/393aa359c9ad4a4bb28630fb5613f9c281cde053/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x";
-  };
 
   config.services.litellm =
     let
