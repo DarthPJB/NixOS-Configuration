@@ -80,29 +80,33 @@ including historical monitoring without local-nas.
    rollback to alpha-three.
 3. **Migrate the PostgreSQL `litellm` database to a new Postgres on pillar**
    (dump/restore); update `DATABASE_URL`; verify keys and spend logs.
-4. **Move Gitea to `remote-worker`** (DB, repositories, LFS); **keep LDAP on
-   `cortex-alpha`**; verify login/clone paths. **Retire Nextcloud.**
+4. **Keep LDAP on `cortex-alpha`; retire Nextcloud.** Gitea migration is
+   **not required** for the black box — local-nas Gitea data is expendable
+   (D-19). If the forge service is retained, rebuild/migrate it separately.
 5. Retain LINDA’s `var-lib-libvirt` as the last-stand VM estate; verify the B2
    copy.
 6. Release `alpha-three` after cutover; drop its NVIDIA exporter/tooling.
 7. Retain `terminal-nx-01` as high priority; retain `remote-builder` medium.
 
-**Acceptance:** inference works from LINDA; LiteLLM `:4000` and DB work from
-pillar; Gitea works on remote-worker; alpha-three can be powered off without
-service loss; VM estate restores from two copies.
+**Acceptance:** inference works from LINDA; LiteLLM `:4000` works from pillar;
+alpha-three can be powered off without service loss; VM estate restores from
+two copies; forge disposition is explicitly accepted under D-19.
 
-## Gate 3 — local-nas black box (blocked: Gate 0, Gate 1, Gate 2)
+## Gate 3 — local-nas black box (blocked: Gate 0, Gate 1)
 
-1. Confirm backup integrity (Gate 0.9) and telemetry inventory (0.10).
-2. Confirm Gitea is on remote-worker, LDAP on cortex, and LiteLLM DB on pillar.
-3. Power down `local-nas`; retain **every** disk/array intact as the
-   full-retention system archive.
+1. Confirm non-expendable backup integrity (Gate 0.9) and telemetry inventory
+   (0.10).
+2. Confirm LDAP on cortex; local-nas Gitea/Nextcloud data is expendable and may
+   be lost (D-19).
+3. Power down `local-nas` **in the near future**; retain **every** disk/array
+   intact as the full-retention system archive.
 4. Label the chassis and disks; record what is on them; **never wipe, re-import,
    or repurpose**.
 5. Keep the source TSDB copy on the black box; the pillar copy is the live one.
 
 **Acceptance:** local-nas is off; monitoring and LiteLLM continue on pillar; the
-black box is intact and documented.
+black box is intact and documented; loss of local-nas Gitea/Nextcloud data is
+accepted under D-19.
 
 ## Gate 4 — Pair (blocked: O-10)
 
@@ -174,15 +178,15 @@ black box is intact and documented.
   completion, and the UI; then release alpha-three.
 - **Goldens:** `alpha-three`, `pillar-of-autum`, `cortex-alpha`.
 
-### Gitea → remote-worker / LDAP stays on cortex
+### Gitea / LDAP disposition (D-19)
 
-- **Gitea:** move the service, PostgreSQL DB, repositories, LFS and SSH clone
-  path to `remote-worker`; update nginx vhosts (`gitea`, `fabrication-forge`,
-  `/code/frame`) and DNS; verify LDAP bind from remote-worker to cortex.
-- **LDAP:** stays on `cortex-alpha`; open/verify the WG path from remote-worker.
-- **Capacity:** confirm remote-worker disk headroom for repos/LFS before
-  migrating; if insufficient, retire the forge instead (O-4 fallback).
-- **Goldens:** `local-nas`, `remote-worker`, `cortex-alpha`.
+- **Gitea:** local-nas Gitea data is **expendable**; migration is **not
+  required** for local-nas power-down. If the forge service is retained, rebuild
+  or migrate it separately; remote-worker capacity is then a separate decision.
+- **LDAP:** stays on `cortex-alpha`.
+- **Nextcloud:** retire; local-nas Nextcloud data is expendable (D-19).
+- **Goldens:** `local-nas`, `remote-worker`, `cortex-alpha` only if the optional
+  forge migration is actually performed.
 
 ### WireGuard restoration checks (D-18)
 
@@ -193,8 +197,9 @@ black box is intact and documented.
 
 ### Gate dependency
 
-Gate 1: Prometheus/Grafana + TSDB copy. Gate 2: LiteLLM/UI + DB + Gitea
-migration + alpha-three release. Gate 3: local-nas black box.
+Gate 1: Prometheus/Grafana + TSDB copy. Gate 2: LiteLLM/UI + alpha-three
+release; Gitea migration is optional and not a black-box blocker (D-19). Gate 3:
+local-nas black box.
 
 ---
 
@@ -233,11 +238,12 @@ goldens; do **not** regenerate goldens or deploy until the transfer is complete.
    - `topology/alpha-three.json`: remove its vhosts after cutover.
    - Validate eval; check no port collisions (`8080` Prometheus, `4000`
      LiteLLM, `8081` Open-WebUI, `3101` Grafana).
-4. **Gitea move.**
-   - Parameterise `server_services/gitea.nix` / `git-ssh.nix` paths and DB
-     location; import on `remote-worker`; keep LDAP on `cortex-alpha`.
-   - Update remote-worker vhosts/DNS for `gitea`, `fabrication-forge`,
-     `/code/frame`; verify remote-worker disk headroom for repos/LFS.
+4. **(Optional) Gitea move — only if the forge is retained.**
+   - Local-nas Gitea data is expendable and migration is **not required** for
+     the black box (D-19).
+   - If retained: parameterise `server_services/gitea.nix` / `git-ssh.nix`
+     paths and DB location; import on `remote-worker`; keep LDAP on
+     `cortex-alpha`; update vhosts/DNS and verify disk headroom.
 5. **Remove old imports.**
    - Remove `prometheus.nix` from `machines/local-nas`.
    - Remove `litellm.nix`, `ollama-ui.nix`, `zeroclaw.nix`, and alpha-three

@@ -97,10 +97,11 @@ authorisations valid for routing:
 ### Gate order — do not reorder
 
 1. **Gate 0 — Preserve and verify.** Tag/bundle the repo; verify key custody;
-   export Nextcloud and MinIO/B2 archives; verify backup integrity with
-   `rclone check` and checksum manifests; pull `gaming-host-1` final backups;
-   inventory the local-nas telemetry (Prometheus TSDB, Grafana DB). Stop
-   uploads only after verification.
+   export non-expendable Nextcloud/MinIO/B2 archives; verify backup integrity
+   with `rclone check` and checksum manifests; pull `gaming-host-1` final
+   backups; inventory the local-nas telemetry (Prometheus TSDB, Grafana DB).
+   **Local-nas Gitea/Nextcloud data is expendable (D-19) and needs no export.**
+   Stop uploads only after verification.
 2. **Gate 1 — Minimal set and monitoring.** Prepare `cortex-alpha` (including
    mobile-data WAN), `pillar-of-autum` (gateway + LiteLLM control + Open-WebUI
    + **Prometheus/Grafana**), `display-1`, and `terminal-zero`. Stand up pillar
@@ -110,14 +111,15 @@ authorisations valid for routing:
    works without local-nas.
 3. **Gate 2 — Services and database consolidation.** Move inference/heavy
    processing to `LINDA`; move LiteLLM/Open-WebUI from `alpha-three` to
-   `pillar-of-autum` (`:4000`/`:8081`); **migrate the PostgreSQL `litellm`
-   database to pillar**; **move Gitea to `remote-worker`; keep LDAP on
-   `cortex-alpha`**; retire Nextcloud; release `alpha-three` after cutover;
-   retain LINDA’s VM estate.
-4. **Gate 3 — local-nas black box.** After Gate 0 verification, Gate 1
-   monitoring cutover, and Gate 2 Gitea/DB migration, power down `local-nas`;
-   retain **all** disks/arrays as the full-retention system archive. Never
-   wipe or repurpose.
+   `pillar-of-autum` (`:4000`/`:8081`); **keep LDAP on `cortex-alpha`**; retire
+   Nextcloud; release `alpha-three` after cutover; retain LINDA’s VM estate.
+   **Gitea migration is not required for the black box; local-nas Gitea data is
+   expendable (D-19).**
+4. **Gate 3 — local-nas black box.** After Gate 0 non-expendable-data
+   verification and Gate 1 monitoring cutover, power down `local-nas` **in the
+   near future**; retain **all** disks/arrays as the full-retention system
+   archive. Never wipe or repurpose. Loss of local-nas Gitea/Nextcloud data is
+   accepted under D-19.
 5. **Gate 4 — Pair.** Maintain `remote-worker` as primary; if it fails, allow
    `pillar-of-autum` to subsume it as the general local nginx gateway (O-10).
 6. **Gate 5 — Releases.** `gaming-host-1` after backup verification;
