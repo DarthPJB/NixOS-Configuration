@@ -87,9 +87,9 @@ data/telemetry black box.
 | Agent surface | **OpenCode Web UI** | `zeroclaw` retired |
 | Inference / heavy compute | `LINDA` | on demand; primary compute |
 | Last-stand virtualisation | `LINDA` | libvirt / Windows VM estate |
-| Storage / archive | `LINDA` (last stand) / `local-nas` / B2 | full retention; duplicate before power-down |
+| Storage / archive | `LINDA` (last stand) / B2 / `local-nas` black box | full retention; local-nas disks retained, powered down |
 | Monitoring (Prometheus/Grafana) | **`pillar-of-autum`** | Prometheus **`:8080`**, Grafana `:3101`; reduced scrape set |
-| Data/telemetry black box | `local-nas` | **full retention / system archival**; never wipe |
+| Data/telemetry black box | `local-nas` | **powered down and dormant**; full retention of non-expendable data; never wipe |
 | Operator fallback / console | `terminal-zero` | low power |
 | High-priority workstation | `terminal-nx-01` | retained; on demand |
 | Minimal display / kiosk | `display-1` | low power |
@@ -137,6 +137,47 @@ vacated:
 Capacity remains a concern: `local-nas` has ~3.67 TB free on `bulk-storage` and
 ~1.65 TB free on `archive`; LINDA’s pools are ~95% allocated, so the low-power
 mode must prune `/nix` and Steam before adding copies.
+
+### 3.5 Remaining active systems by location
+
+“Active” means still in `nixosConfigurations`. Live status is as observed on
+2026-11-29; “offline” systems retain active configuration and can be powered on.
+
+**Onsite**
+
+| System | Live | Role |
+|---|---|---|
+| `cortex-alpha` | online | LAN router/NAT, DHCP/DNS, WireGuard hub, LDAP |
+| `pillar-of-autum` | online | Local gateway, LiteLLM `:4000`, Prometheus/Grafana |
+| `LINDA` | online, on demand | Inference/heavy compute, last-stand virtualiser |
+| `display-1` | online | Minimal display/console |
+| `terminal-nx-01` | online | High-priority workstation |
+| `display-2` | offline | Display; active configuration |
+| `terminal-zero` | offline | Operator fallback; **must be brought up for the minimal scenario** |
+| `print-controller` | offline | Klipper printer; low-power standby |
+| `arm-builder` | offline | aarch64 builder; active configuration |
+
+**Offsite**
+
+| System | Live | Role |
+|---|---|---|
+| `remote-worker` | online | Primary offsite web/ACME pair; client sites |
+| `remote-builder` | online | CI and binary cache; medium priority |
+| `cluster-box` | offline | Malayalam external/unmanaged; no topology/golden coverage |
+
+**Dormant / powered down**
+
+| System | State | Notes |
+|---|---|---|
+| `local-nas` | powered down | Full-retention black box; Gitea/Nextcloud data expendable (D-19/D-20) |
+| `alpha-one` | offline | Mothballed in-tree |
+| `alpha-three` | offline | Released; dormant |
+| `gaming-host-1` | **online but dormant** | Still powered; no longer in `nixosConfigurations`; release pending |
+| `alpha-two`, `storage-array`, `display-0` | offline | Preserved for goldens |
+
+Build/test profiles — `beta-one`, `arm-bootstrap`, `x86-bootstrap`, and
+`bargman-greeter-vm` — remain active configurations but are not fleet runtime
+systems.
 
 ## 4. Service migration matrix
 

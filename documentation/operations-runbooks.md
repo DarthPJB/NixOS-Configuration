@@ -58,10 +58,29 @@ Consolidated reference for operational procedures, security model, and secret ma
 | `terminal-zero` | Operator fallback computing/console | On-demand; local console before WAN |
 | `terminal-nx-01` | High-priority retained workstation | On-demand |
 | `LINDA` | Inference/heavy compute, last-stand virtualiser, VM/data estate | **On demand** — no autostart model loads or heavy VMs |
-| `remote-worker` | Primary offsite web/ACME pair; **Gitea**; fallback is pillar local nginx | Maintained; client scope untouched |
-| `print-controller` | Klipper printing | Low-power standby; active |
+| `remote-worker` | Primary offsite web/ACME pair; client sites; forge optional | Maintained; client scope untouched |
+| `print-controller` | Klipper printing | Low-power standby; currently offline |
 | `remote-builder` | CI/cache | Medium priority; retained |
-| `local-nas` | **System archival data + telemetry black box** | Powered down after Gate 0/2; **full retention, never wipe** |
+| `local-nas` | **System archival black box** | **Powered down and dormant (D-20)**; Gitea/Nextcloud data expendable (D-19); never wipe |
+
+### Remaining active systems by location
+
+Active = still in `nixosConfigurations`; live status observed 2026-11-29.
+
+**Onsite:** `cortex-alpha` (online), `pillar-of-autum` (online), `LINDA`
+(online/on demand), `display-1` (online), `terminal-nx-01` (online),
+`display-2` (offline), `terminal-zero` (offline — required for minimal
+scenario), `print-controller` (offline/standby), `arm-builder` (offline).
+
+**Offsite:** `remote-worker` (online), `remote-builder` (online),
+`cluster-box` (offline; external/unmanaged).
+
+**Dormant/powered down:** `local-nas` (off), `alpha-one` (off), `alpha-three`
+(off), `gaming-host-1` (online but dormant), `alpha-two`, `storage-array`,
+`display-0` (off).
+
+`beta-one`, `arm-bootstrap`, `x86-bootstrap`, and `bargman-greeter-vm` are
+build/test configurations, not fleet runtime systems.
 
 ### Low-power / low-bandwidth rules
 

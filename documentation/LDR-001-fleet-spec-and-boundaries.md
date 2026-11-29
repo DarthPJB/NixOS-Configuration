@@ -122,6 +122,9 @@ prior tracks are paused or suspended.
 | Gitea / LDAP | **LDAP stays `cortex-alpha`; local-nas Gitea data expendable and not a black-box blocker (D-19)** |
 | Remote cache/runners | **retained medium priority** (`remote-builder`) |
 | Retained systems | `LINDA`, `terminal-zero`, `terminal-nx-01`, `display-1`, `print-controller` (standby) |
+| Onsite active | `cortex-alpha`, `pillar-of-autum`, `LINDA`, `display-1`, `display-2`, `terminal-zero`, `terminal-nx-01`, `print-controller`, `arm-builder` |
+| Offsite active | `remote-worker`, `remote-builder`; `cluster-box` external/unmanaged |
+| Dormant/powered down | `local-nas` (off), `alpha-one` (off), `alpha-three` (off), `gaming-host-1` (online but dormant), `alpha-two`, `storage-array`, `display-0` (off) |
 | Release/mothball | `alpha-three` (after cutover), `gaming-host-1`, `alpha-one` (mothballed in-tree) |
 | Agent surface | **OpenCode Web UI**; `zeroclaw` retired |
 | TLS/ACME | **secrix DNS-01 ACME on every system** |
