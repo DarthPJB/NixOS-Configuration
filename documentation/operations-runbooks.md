@@ -82,6 +82,41 @@ scenario), `print-controller` (offline/standby), `arm-builder` (offline).
 `beta-one`, `arm-bootstrap`, `x86-bootstrap`, and `bargman-greeter-vm` are
 build/test configurations, not fleet runtime systems.
 
+### Grafana authentication
+
+Deployed 2026-11-29:
+
+- Local break-glass admin: `admin`, password from
+  `secrets/grafana-admin-password` via the Grafana file provider.
+- LDAP login: declarative `/etc/grafana/ldap.toml` and `auth.ldap` config in
+  `services/prometheus.nix`.
+- LDAP users receive **Viewer**; local admin remains the administrative account.
+- LDAP directory requires `uid` and `mail`; `DarthPJB` has
+  `mail: darthpjb@gmail.com`.
+- Access was confirmed through Grafana after deployment.
+
+Check/operate:
+
+```bash
+ssh -p 1108 deploy@pillar-of-autum \
+  'systemctl status grafana --no-pager; journalctl -u grafana -n 50 --no-pager'
+```
+
+`/etc/grafana/ldap.toml` is generated from the Nix configuration. Do not edit it
+on the host.
+
+### Current gate status
+
+- **Gate 1:** monitoring and TSDB copy done; `terminal-zero` power-on/validation
+  and O-1/O-9 remain.
+- **Gate 2:** LiteLLM/UI and alpha-three done; optional Gitea/Open-WebUI/
+  Nextcloud cleanup remains.
+- **Gate 3:** complete — local-nas powered down and dormant.
+- **Gate 4:** pair test pending.
+- **Gate 5:** `gaming-host-1` release pending; retained systems unchanged.
+- **Gate 6:** cleanup, token revocation, final seed manifest, and second offline
+  copy pending.
+
 ### Low-power / low-bandwidth rules
 
 - Start `LINDA` for a job, then release it; do not leave Ollama or heavy VMs

@@ -3,17 +3,19 @@
 **Branch:** `folddown/decommission` (from merged `main`)
 **Frozen reference:** `jb/phase-C` @ `a555af0` — tag `last-known-good-2026-11-28`
 **Doctrine:** [`documentation/folddown-and-transit.md`](../../documentation/folddown-and-transit.md)
-**Status:** ACTIVE — Gate 0 in progress (0.9–0.10 backup/telemetry verification
-pending). Gate 1 blocked on O-1/O-9; Gate 2 (services/database) blocked on Gate
-1; Gate 3 (local-nas black box) blocked on Gate 0.9–0.10, Gate 1, Gate 2.
-O-4/O-10/O-12/O-14 are resolved by D-17; golden registration is deferred
-post-completion (N-2). `LINDA` is retained as primary compute and last-stand
-virtualiser; `cortex-alpha` is
-retained as LAN gateway.
-**Progress (2026-11-28):** 0.1–0.3 complete — tag pushed; bundle created at
-`/speed-storage/bargman-tech/folddown-2026-11-28/` and clone/`fsck` verified;
-`flake.lock` + `goldens/` copied with SHA256SUMS. Second physical offline copy
-outstanding.
+**Status:** ACTIVE — **Gate 3 complete** (local-nas powered down and dormant,
+2026-11-29). Monitoring and Grafana authentication are live on pillar.
+**Gate 1 residual:** `terminal-zero` is still offline; O-1 mobile WAN and O-9
+low-power/data budgets remain open. **Gate 2 residual:** optional
+Gitea/Open-WebUI/Nextcloud cleanup; alpha-three is released. Gate 4 (pair test)
+and Gate 5 (gaming-host-1 release) remain. Golden registration is deferred
+post-completion (N-2).
+**Progress (2026-11-29):** TSDB copied to pillar and historical queries
+verified; local-nas Prometheus/Grafana source powered down; alpha-three released
+and dormant; LiteLLM active on pillar `:4000`; Grafana LDAP login confirmed with
+the declarative local break-glass admin; public/internal DNS points at pillar.
+B2 jobs last completed 2026-11-29 03:45 UTC. Second physical offline copy and
+final Gate 0 inventory remain outstanding.
 
 > **Prime rule:** preserve before mutate. No host is powered down, no service
 > retired, and no storage is wiped until the data it holds is copied and
@@ -48,7 +50,7 @@ pools and **not** in B2/MinIO backups.
 `…/b2-minio-backup` (bind-mounted archive pool). Confirm free space first:
 `zfs list -o name,used,avail bulk-storage archive`.
 
-## Gate 1 — Minimal set (blocked: O-1, O-9)
+## Gate 1 — Minimal set (in progress: terminal-zero, O-1, O-9)
 
 1. `cortex-alpha`: keep LAN router/NAT, DHCP/DNS, WireGuard hub; add and test a
    mobile-data WAN fallback (USB tether/4G-5G) and low-TTL local DNS cache.
@@ -59,38 +61,42 @@ pools and **not** in B2/MinIO backups.
 5. **Stand up Prometheus/Grafana on pillar**: Prometheus `:8080` (same as the
    prior NAS service; **LiteLLM moves to `:4000`**), Grafana `:3101`; cap
    retention; reduced scrape set; update vhosts/DNS.
-6. **Copy the telemetry (D-16):** stop local-nas Prometheus, copy
-   `/var/lib/prometheus2/data` (2.4 GiB) to pillar's data dir, restore
-   ownership, start pillar Prometheus against it, and verify block count/time
-   range and a historical query. Copy `/var/lib/grafana` (103 MiB) only if
-   Grafana state continuity is wanted.
+6. **Copy the telemetry (D-16): completed 2026-11-29.** `/var/lib/prometheus2/data`
+   was copied to pillar; historical queries verified; local-nas Prometheus and
+   Grafana are powered down with the host.
 7. Validate with `LINDA` and `local-nas` powered off: DHCP/DNS, WG, web UI,
-   console, monitoring, deferred cert renewal.
-8. Set the low-power/data budgets (O-9) and record them.
+   console, monitoring, deferred cert renewal. **Remaining:** `terminal-zero`
+   is still offline and must be powered on and validated.
+8. Set the low-power/data budgets (O-9) and record them. **Open.**
 
 **Acceptance:** the four-system minimum operates a full internal scenario,
-including historical monitoring without local-nas.
+including historical monitoring without local-nas. Monitoring/monitoring-auth
+are live; terminal-zero validation remains.
 
-## Gate 2 — Services and database consolidation (blocked: Gate 1)
+## Gate 2 — Services and database consolidation (mostly complete; cleanup only)
 
 1. Move inference and heavy processing to `LINDA`; define which backends start
-   on demand and which stay resident.
+   on demand and which stay resident. **Done/standing.**
 2. Move LiteLLM/Open-WebUI from `alpha-three` to `pillar-of-autum`
    (`:4000`/`:8081`); keep `127.0.0.1` co-location; cut DNS/vhosts over with
-   rollback to alpha-three.
-3. **Migrate the PostgreSQL `litellm` database to a new Postgres on pillar**
-   (dump/restore); update `DATABASE_URL`; verify keys and spend logs.
+   rollback to alpha-three. **Done:** LiteLLM `:4000` and Open-WebUI are on
+   pillar; alpha-three is released.
+3. **LiteLLM PostgreSQL:** database and Prisma are disabled by user decision;
+   no DB migration was performed. **Accepted divergence from D-17.**
 4. **Keep LDAP on `cortex-alpha`; retire Nextcloud.** Gitea migration is
    **not required** for the black box — local-nas Gitea data is expendable
    (D-19). If the forge service is retained, rebuild/migrate it separately.
+   **Cleanup:** remote-worker still has legacy Nextcloud/phpfpm/redis units.
 5. Retain LINDA’s `var-lib-libvirt` as the last-stand VM estate; verify the B2
    copy.
 6. Release `alpha-three` after cutover; drop its NVIDIA exporter/tooling.
+   **Done:** alpha-three is offline and dormant.
 7. Retain `terminal-nx-01` as high priority; retain `remote-builder` medium.
 
 **Acceptance:** inference works from LINDA; LiteLLM `:4000` works from pillar;
 alpha-three can be powered off without service loss; VM estate restores from
-two copies; forge disposition is explicitly accepted under D-19.
+two copies; forge disposition is explicitly accepted under D-19. **Grafana
+LDAP/admin access confirmed 2026-11-29.**
 
 ## Gate 3 — local-nas black box — complete
 
@@ -136,6 +142,19 @@ Gitea/Nextcloud data is accepted under D-19.
 4. Verify the WireGuard peer set (19) and record the final seed manifest,
    storage locations, and key custody.
 
+## Next actions
+
+1. Power on and validate `terminal-zero`; close the remaining minimal-set gap.
+2. Complete O-1 (mobile-data WAN) and O-9 (low-power/data budgets).
+3. Run Gate 4 pair tests: WG-only access, public/client vhosts, ACME renewal,
+   and pillar fallback.
+4. Release `gaming-host-1` after final backup verification; it is currently
+   online but dormant.
+5. Clean up remote-worker Nextcloud leftovers and confirm the Open-WebUI/forge
+   disposition.
+6. Complete Gate 6: stale DDNS records, token revocation, WireGuard peer count,
+   final seed manifest, and the second offline copy.
+
 ---
 
 ## Transfer requirements — Prometheus + LiteLLM
@@ -162,10 +181,8 @@ Gitea/Nextcloud data is accepted under D-19.
   copy the backend block; point pillar’s local backend at `127.0.0.1:11434`;
   remove or mark optional any pillar backends if inference is LINDA-only.
 - **Secrets:** `litellm-env`, `litellm-master`, `open-webui-env`.
-- **Database:** PostgreSQL `litellm` lives on local-nas
-  (`/bulk-storage/postgres`). Dump/restore to a pillar Postgres (or rule
-  SQLite), update `DATABASE_URL`, and verify keys/spend logs **before** the
-  black box is sealed.
+- **Database:** disabled by user decision; `DATABASE_URL` and Prisma are off.
+  No migration is required for the current DB-less LiteLLM deployment.
 - **Ports:** LiteLLM **`:4000`**, Open-WebUI `:8081`, Prometheus `:8080`,
   Grafana `:3101`, nginx `:443` — LiteLLM moves because Prometheus keeps the
   prior NAS port.
@@ -186,8 +203,25 @@ Gitea/Nextcloud data is accepted under D-19.
   or migrate it separately; remote-worker capacity is then a separate decision.
 - **LDAP:** stays on `cortex-alpha`.
 - **Nextcloud:** retire; local-nas Nextcloud data is expendable (D-19).
+  Remote-worker still has legacy `phpfpm-nextcloud`/`redis-nextcloud` units to
+  stop and clean up.
 - **Goldens:** `local-nas`, `remote-worker`, `cortex-alpha` only if the optional
   forge migration is actually performed.
+
+### Grafana authentication (deployed 2026-11-29)
+
+- **Local break-glass admin:** `admin`, sourced from
+  `secrets/grafana-admin-password` via Grafana's file provider.
+- **LDAP:** declarative `ldap.toml` and `auth.ldap` config in
+  `services/prometheus.nix`; LDAPS to `ldap.johnbargman.net:636`, anonymous
+  search, user bind on login.
+- **Roles:** all LDAP users receive Viewer; local admin remains the
+  administrative account. `wheel` membership/Admin mapping is a future
+  enhancement.
+- **Verified:** deployment on pillar succeeded, LDAP login confirmed, Grafana
+  health 200, no failed units.
+- **Directory prerequisite:** `inetOrgPerson` entries need `uid` and `mail`;
+  `DarthPJB` now has `mail: darthpjb@gmail.com`.
 
 ### WireGuard restoration checks (D-18)
 
@@ -198,9 +232,10 @@ Gitea/Nextcloud data is accepted under D-19.
 
 ### Gate dependency
 
-Gate 1: Prometheus/Grafana + TSDB copy. Gate 2: LiteLLM/UI + alpha-three
-release; Gitea migration is optional and not a black-box blocker (D-19). Gate 3:
-local-nas black box.
+Gate 1: Prometheus/Grafana + TSDB copy **done**; terminal-zero and O-1/O-9
+remain. Gate 2: LiteLLM/UI + alpha-three release **done**; optional cleanup
+remains. Gate 3: local-nas black box **complete**. Gate 4 (pair test) and Gate 5
+(gaming-host-1 release) are next.
 
 ---
 
