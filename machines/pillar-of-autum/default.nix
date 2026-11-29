@@ -94,6 +94,10 @@
     proxy_send_timeout 1200s;
     proxy_socket_keepalive on;
   '';
+  # Metrics are scrape-only on loopback; never expose them through nginx.
+  services.nginx.virtualHosts."agentic-gateway.johnbargman.net".locations."/metrics" = {
+    return = "404";
+  };
 
   secrix.system.secrets.litellm-master = {
     encrypted.file = ../../secrets/litellm-master;
