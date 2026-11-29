@@ -115,11 +115,10 @@ authorisations valid for routing:
    Nextcloud; release `alpha-three` after cutover; retain LINDA’s VM estate.
    **Gitea migration is not required for the black box; local-nas Gitea data is
    expendable (D-19).**
-4. **Gate 3 — local-nas black box.** After Gate 0 non-expendable-data
-   verification and Gate 1 monitoring cutover, power down `local-nas` **in the
-   near future**; retain **all** disks/arrays as the full-retention system
-   archive. Never wipe or repurpose. Loss of local-nas Gitea/Nextcloud data is
-   accepted under D-19.
+4. **Gate 3 — local-nas black box — complete.** `local-nas` was powered down on
+   2026-11-29 and moved to `dormantConfigurations` (D-20); retain **all**
+   disks/arrays as the full-retention system archive. Never wipe or repurpose.
+   Loss of local-nas Gitea/Nextcloud data is accepted under D-19.
 5. **Gate 4 — Pair.** Maintain `remote-worker` as primary; if it fails, allow
    `pillar-of-autum` to subsume it as the general local nginx gateway (O-10).
 6. **Gate 5 — Releases.** `gaming-host-1` after backup verification;

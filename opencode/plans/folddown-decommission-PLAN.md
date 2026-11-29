@@ -92,21 +92,22 @@ including historical monitoring without local-nas.
 alpha-three can be powered off without service loss; VM estate restores from
 two copies; forge disposition is explicitly accepted under D-19.
 
-## Gate 3 — local-nas black box (blocked: Gate 0, Gate 1)
+## Gate 3 — local-nas black box — complete
 
-1. Confirm non-expendable backup integrity (Gate 0.9) and telemetry inventory
-   (0.10).
-2. Confirm LDAP on cortex; local-nas Gitea/Nextcloud data is expendable and may
+1. Non-expendable backup integrity (Gate 0.9) and telemetry inventory (0.10)
+   verified.
+2. LDAP remains on cortex; local-nas Gitea/Nextcloud data is expendable and may
    be lost (D-19).
-3. Power down `local-nas` **in the near future**; retain **every** disk/array
-   intact as the full-retention system archive.
+3. `local-nas` was powered down on 2026-11-29; moved to `dormantConfigurations`
+   (D-20); retain **every** disk/array intact as the full-retention system
+   archive.
 4. Label the chassis and disks; record what is on them; **never wipe, re-import,
    or repurpose**.
 5. Keep the source TSDB copy on the black box; the pillar copy is the live one.
 
-**Acceptance:** local-nas is off; monitoring and LiteLLM continue on pillar; the
-black box is intact and documented; loss of local-nas Gitea/Nextcloud data is
-accepted under D-19.
+**Acceptance:** local-nas is off and dormant; monitoring and LiteLLM continue on
+pillar; the black box is intact and documented; loss of local-nas
+Gitea/Nextcloud data is accepted under D-19.
 
 ## Gate 4 — Pair (blocked: O-10)
 

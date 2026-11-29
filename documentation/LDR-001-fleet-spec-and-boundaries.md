@@ -4,13 +4,14 @@
 **Version:** 2.0
 **Date:** 2026-11-28
 **Author:** USS-Voyager (Captain), for user QA review
-**Status:** **D-01 … D-19 RESOLVED** (D-01…D-07 2026-10-05; D-08 staging/production
+**Status:** **D-01 … D-20 RESOLVED** (D-01…D-07 2026-10-05; D-08 staging/production
 2026-11-04; D-09…D-11 mayo-split/structure 2026-11-11; D-12 secret-sauce
 2026-11-12; D-13 economic fold-down 2026-11-28; D-14 minimal scenario
 2026-11-28; D-15 monitoring reroute / local-nas black box 2026-11-28;
 D-16 telemetry copy to pillar 2026-11-28; **D-17 transfer/retention rulings
 2026-11-28; D-18 WireGuard restoration invariant 2026-11-28; D-19 local-nas
-Gitea/Nextcloud data expendable and near-future power-down 2026-11-29**). **Fold-down is
+Gitea/Nextcloud data expendable; D-20 local-nas powered down and dormant
+2026-11-29**). **Fold-down is
 ACTIVE:** `jb/phase-C` @ `a555af0` is the frozen last-known-good;
 decommissioning proceeds on `folddown/decommission`. **P4 is PAUSED**; P1–P3
 remain complete. Open sub-decisions are O-1…O-14 in
@@ -116,7 +117,7 @@ prior tracks are paused or suspended.
 | Monitoring | **`pillar-of-autum`** — Prometheus `:8080`, Grafana `:3101`; reduced scrape set |
 | Telemetry copy | 2.4 GiB TSDB + 103 MiB Grafana → pillar after instance is up (D-16) |
 | LiteLLM | Pillar `:4000`; **new PostgreSQL on pillar** (D-17) |
-| Local-nas | **FULL RETENTION except Gitea/Nextcloud data, which is expendable (D-19)**; intended near-future power-down, disks intact |
+| Local-nas | **powered down and dormant (D-20)**; full retention except Gitea/Nextcloud data (D-19); disks intact |
 | Nextcloud | **retired**; local-nas copy expendable (D-19); B2 retained (paid up) |
 | Gitea / LDAP | **LDAP stays `cortex-alpha`; local-nas Gitea data expendable and not a black-box blocker (D-19)** |
 | Remote cache/runners | **retained medium priority** (`remote-builder`) |
@@ -356,6 +357,7 @@ registration is deferred post-completion (N-2). See
 | **D-17** | **Transfer and retention rulings (user, 2026-11-28).** (1) **LiteLLM database:** new PostgreSQL on `pillar-of-autum`. (2) **Gitea → `remote-worker`; LDAP stays `cortex-alpha`.** (3) **Prometheus keeps the prior NAS port `:8080`** with a **reduced scrape set**; **LiteLLM moves to `:4000`** (Open-WebUI `:8081`). (4) **All systems terminate TLS with secrix-backed DNS-01 ACME** per fleet protocol. (5) **Golden registration/regeneration is post-completion** (N-2); no early regeneration. (6) **Remote-worker scope is untouched** pending client advisory (O-6). (7) **Nextcloud is retired**; data archived. (8) **`terminal-nx-01` retained high priority; `print-controller` active in low-power standby.** (9) **`remote-builder` retained medium priority** (supersedes D-13.3). (10) **Remote-worker maintained as primary; fallback is subsumption into pillar as the general local nginx gateway.** (11) **`zeroclaw` retired in favour of OpenCode Web UI.** (12) **`local-nas` has FULL DATA RETENTION — system archival data**; never wipe/repurpose. (13) **`alpha-one` mothballed in-tree.** (14) **Core systems confirmed.** |
 | **D-18** | **WireGuard restoration invariant (user, 2026-11-28).** All WireGuard keys and peer authorisations remain **valid for routing and restoration**. `cortex-alpha` remains the hub; as long as cortex DNS and outbound networking are active, the hub admits known peers so mothballed or released systems can be restored. **Do not prune peer entries, rotate keys, or delete `secrets/public_keys/wireguard/*` / `secrets/private_keys/wireguard/*`.** Current hub peer count: **19**. |
 | **D-19** | **Local-nas Gitea/Nextcloud data expendable; near-future power-down (user, 2026-11-29).** Gitea and Nextcloud data held on `local-nas` **may be lost** and require **no migration, export, or verification** before sealing the black box. Gitea migration to `remote-worker` is **not required** for local-nas power-down; if the forge service is retained, it must be rebuilt/migrated separately. All other non-expendable local-nas archival data remains protected by D-17(12). The user intends to **power down `local-nas` in the near future**, after non-expendable data and monitoring cutover are verified. |
+| **D-20** | **Local-nas powered down and dormant (user, 2026-11-29).** `local-nas` is powered down and moved to `dormantConfigurations`; machine config, topology, golden, and WireGuard peer/key remain in-tree (D-18). Re-activation requires explicit power-on and deployment. `local-nas` is no longer an active scrape target. |
 
 ### Open questions (non-blocking, design detail for P1/P2)
 

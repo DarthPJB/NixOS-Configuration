@@ -162,7 +162,6 @@ in
         static_configs = [
           {
             targets = [
-              "10.88.127.3:${toString self.nixosConfigurations.local-nas.config.services.prometheus.exporters.node.port}"
               "10.88.127.110:${toString self.nixosConfigurations.pillar-of-autum.config.services.prometheus.exporters.node.port}"
               "10.88.127.1:${toString self.nixosConfigurations.cortex-alpha.config.services.prometheus.exporters.node.port}"
               "10.88.127.20:${toString self.nixosConfigurations.terminal-zero.config.services.prometheus.exporters.node.port}"
@@ -188,7 +187,6 @@ in
         static_configs = [
           {
             targets = [
-              "10.88.127.3:${toString self.nixosConfigurations.local-nas.config.services.prometheus.exporters.zfs.port}"
               "10.88.127.1:${toString self.nixosConfigurations.cortex-alpha.config.services.prometheus.exporters.zfs.port}"
               "10.88.127.51:${toString self.nixosConfigurations.remote-builder.config.services.prometheus.exporters.zfs.port}"
               "10.88.127.88:${toString self.nixosConfigurations.LINDA.config.services.prometheus.exporters.zfs.port}"
@@ -231,7 +229,6 @@ in
         static_configs = [
           {
             targets = [
-              "10.88.127.3:${toString self.nixosConfigurations.local-nas.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.110:${toString self.nixosConfigurations.pillar-of-autum.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.1:${toString self.nixosConfigurations.cortex-alpha.config.services.prometheus.exporters.smartctl.port}"
               "10.88.127.88:${toString self.nixosConfigurations.LINDA.config.services.prometheus.exporters.smartctl.port}"

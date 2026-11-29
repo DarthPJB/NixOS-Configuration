@@ -672,9 +672,6 @@
             ./services/dynamic_domain_porkbun.nix
           ];
         };
-        local-nas = mkX86_64 "local-nas" {
-          host = topoIp "local-nas";
-        };
         # pillar-of-autum — first machine assimilated via the assimilator-probe
         # x86-bootstrap workflow. Minimal librex11 (XLibre X11) headed system.
         # Spelling is "pillar-of-autum" — NOT "pillar-of-autumn".
@@ -823,6 +820,9 @@
       # from nixosConfigurations to prevent accidental deployment.
       # Move back to nixosConfigurations when reactivating in person.
       dormantConfigurations = {
+        local-nas = mkX86_64 "local-nas" {
+          host = topoIp "local-nas";
+        };
         alpha-one = mkX86_64 "alpha-one" {
           host = topoIp "alpha-one";
           extraModules = [ ./users/build.nix LLM-CORE.nixosModules.opencode-fleet { environment.systemPackages = [ parsecgaming.packages.x86_64-linux.parsecgaming ]; } ];

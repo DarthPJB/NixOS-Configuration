@@ -42,6 +42,7 @@ minimum is the four-system set (§3.1); heavy compute is on demand on `LINDA`.
 | D-17 | **Transfer and retention rulings (2026-11-28).** (1) **LiteLLM database:** new PostgreSQL on `pillar-of-autum`. (2) **Gitea → `remote-worker`; LDAP stays on `cortex-alpha`.** (3) **Prometheus keeps the prior NAS port `:8080`**, with a **reduced scrape set**; **LiteLLM moves to `:4000`** to avoid the collision (Open-WebUI stays `:8081`). (4) **All systems terminate TLS with secrix-backed DNS-01 ACME** per fleet protocol. (5) **Golden registration/regeneration is post-completion** (N-2); do not regenerate early. (6) **Remote-worker scope is untouched** pending client advisory (O-6). (7) **Nextcloud is retired** (data archived). (8) **`terminal-nx-01` is retained as high priority**; **`print-controller` stays active in low-power standby**. (9) **`remote-builder` is retained as medium priority** (supersedes D-13.3). (10) **Remote-worker is maintained as primary; fallback is subsumption into pillar as the general local nginx gateway** (O-10). (11) **`zeroclaw` is retired in favour of OpenCode Web UI** (O-11). (12) **`local-nas` has FULL DATA RETENTION — system archival data**; never wipe or repurpose (O-7). (13) **`alpha-one` is mothballed in-tree** (O-18). (14) **Core systems confirmed** (O-20). **Amended by D-19:** local-nas Gitea/Nextcloud data is expendable; Gitea migration is not a black-box blocker. |
 | D-18 | **WireGuard restoration invariant (2026-11-28).** All WireGuard keys and peer authorisations are **retained and valid** for routing/restoration. `cortex-alpha` remains the hub. As long as cortex DNS and outbound networking are active, the hub will admit known peers so mothballed or released systems can be restored. **Do not prune peer entries, rotate keys, or delete `secrets/public_keys/wireguard/*` / `secrets/private_keys/wireguard/*` during the fold-down.** |
 | D-19 | **Local-nas Gitea/Nextcloud data is expendable; power-down intended (user, 2026-11-29).** Gitea and Nextcloud data held on `local-nas` may be lost and **require no migration, export, or verification** before the black box is sealed. Gitea migration to `remote-worker` is **not a blocker** for local-nas power-down; if the forge service is retained, it must be rebuilt/migrated separately. All other non-expendable local-nas archival data remains covered by D-17(12). The user intends to **power down `local-nas` in the near future**, after the non-expendable data and monitoring cutover are verified. |
+| D-20 | **Local-nas powered down and dormant (user, 2026-11-29).** `local-nas` is powered down and moved to `dormantConfigurations`. Machine config, topology, golden, and WireGuard peer/key remain in-tree (D-18); re-activation requires explicit power-on and deployment. Local-nas is no longer an active scrape target. |
 
 ## 3. Target shape
 
@@ -155,7 +156,7 @@ mode must prune `/nix` and Steam before adding copies.
 | Gitea | `local-nas` | **local-nas data expendable (D-19)**; rebuild/migrate only if forge retained | **not a black-box blocker** |
 | LDAP | `cortex-alpha` | **stays on cortex** | D-17 |
 | **Prometheus / Grafana** | `local-nas` | **`pillar-of-autum`** — Prometheus `:8080`, reduced scrape set | **Gate 1** |
-| **Local-nas data/telemetry** | `local-nas` | **black box / system archival** — intended power-down near future; Gitea/Nextcloud data expendable (D-19) | **Gate 3** |
+| **Local-nas data/telemetry** | `local-nas` | **powered down and dormant (D-20)**; black-box disks retained; Gitea/Nextcloud data expendable (D-19) | **Gate 3 complete** |
 | Public web / client sites | `remote-worker` | stays untouched pending advisory | D-17 |
 | ACME / TLS | all systems | **secrix DNS-01 ACME on each system** | D-17 |
 | DNS / DHCP / WG hub | `cortex-alpha` | **stays**; mobile-data WAN fallback | D-18 |
@@ -194,11 +195,10 @@ mode must prune `/nix` and Steam before adding copies.
    `alpha-three` after cutover; keep LINDA’s VM estate for last-stand
    virtualisation. **Gitea migration is not required for the black box: local-nas
    Gitea/Nextcloud data is expendable (D-19).**
-4. **Gate 3 — local-nas black box.** After Gate 0 non-expendable-data
-   verification and Gate 1 monitoring cutover, power down `local-nas` **in the
-   near future**; retain **all** disks/arrays as the full-retention system
-   archive; never wipe or repurpose. Loss of local-nas Gitea/Nextcloud data is
-   accepted (D-19).
+4. **Gate 3 — local-nas black box — complete.** `local-nas` was powered down on
+   2026-11-29 and moved to `dormantConfigurations` (D-20). Retain **all**
+   disks/arrays as the full-retention system archive; never wipe or repurpose.
+   Loss of local-nas Gitea/Nextcloud data is accepted (D-19).
 5. **Gate 4 — pair.** Maintain `remote-worker` as primary; if it fails, allow
    `pillar-of-autum` to subsume it as the general local nginx gateway (O-10).
 6. **Gate 5 — releases.** `gaming-host-1` after backups; `alpha-one` mothballed
