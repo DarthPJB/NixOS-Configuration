@@ -69,15 +69,16 @@ Active = still in `nixosConfigurations`; live status observed 2026-11-29.
 
 **Onsite:** `cortex-alpha` (online), `pillar-of-autum` (online), `LINDA`
 (online/on demand), `display-1` (online), `terminal-nx-01` (online),
-`display-2` (offline), `terminal-zero` (online — validation pending),
-`print-controller` (offline/standby), `arm-builder` (offline).
+`display-2` (offline), `terminal-zero` (online — network/WG/DNS/web validated;
+console/current-gen pending), `print-controller` (offline/standby),
+`arm-builder` (offline).
 
 **Offsite:** `remote-worker` (online), `remote-builder` (online),
 `cluster-box` (offline; external/unmanaged).
 
 **Dormant/powered down:** `local-nas` (off), `alpha-one` (off), `alpha-three`
-(off), `gaming-host-1` (retired; last check online), `alpha-two`,
-`storage-array`, `display-0` (off).
+(off), `gaming-host-1` (retired; powered off), `alpha-two`, `storage-array`,
+`display-0` (off).
 
 `beta-one`, `arm-bootstrap`, `x86-bootstrap`, and `bargman-greeter-vm` are
 build/test configurations, not fleet runtime systems.
@@ -107,14 +108,15 @@ on the host.
 
 ### Current gate status
 
-- **Gate 1:** monitoring and TSDB copy done; `terminal-zero` is online and
-  validation remains; O-1/O-9 open.
+- **Gate 1:** monitoring and TSDB copy done; `terminal-zero` is online with
+  network/WG/DNS/web validated; console/current-generation validation remains;
+  O-1/O-9 open.
 - **Gate 2:** LiteLLM/UI and alpha-three done; optional Gitea/Open-WebUI/
   Nextcloud cleanup remains.
 - **Gate 3:** complete — local-nas powered down and dormant.
 - **Gate 4:** pair test pending.
-- **Gate 5:** `gaming-host-1` retired in configuration; final power-off/DNS/
-  backup confirmation pending; retained systems unchanged.
+- **Gate 5:** `gaming-host-1` powered off and retired; DNS/backup confirmation
+  pending; retained systems unchanged.
 - **Gate 6:** cleanup, token revocation, final seed manifest, and second offline
   copy pending.
 

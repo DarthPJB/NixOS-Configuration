@@ -153,7 +153,7 @@ mode must prune `/nix` and Steam before adding copies.
 | `display-1` | online | Minimal display/console |
 | `terminal-nx-01` | online | High-priority workstation |
 | `display-2` | offline | Display; active configuration |
-| `terminal-zero` | online | Operator fallback; powered on, validation pending |
+| `terminal-zero` | online | Operator fallback; network/WG/DNS/web validated; console/current-generation validation pending |
 | `print-controller` | offline | Klipper printer; low-power standby |
 | `arm-builder` | offline | aarch64 builder; active configuration |
 
@@ -172,7 +172,7 @@ mode must prune `/nix` and Steam before adding copies.
 | `local-nas` | powered down | Full-retention black box; Gitea/Nextcloud data expendable (D-19/D-20) |
 | `alpha-one` | offline | Mothballed in-tree |
 | `alpha-three` | offline | Released; dormant |
-| `gaming-host-1` | **retired; last check online** | No longer in `nixosConfigurations`; final power-off/DNS/backup confirmation pending |
+| `gaming-host-1` | **retired; powered off** | No longer in `nixosConfigurations`; DNS/backup confirmation pending |
 | `alpha-two`, `storage-array`, `display-0` | offline | Preserved for goldens |
 
 Build/test profiles — `beta-one`, `arm-bootstrap`, `x86-bootstrap`, and
@@ -192,12 +192,12 @@ systems.
 - **DNS:** internal and public `agentic-gateway`, `ollama`, `prometheus`, and
   `grafana` point to pillar `10.88.127.110`.
 - **Alpha-three:** released and dormant.
-- **Terminal-zero:** powered on (2026-10-06 generation); validation pending.
-- **Gaming-host-1:** retired in configuration; final power-off/DNS/backup
-  confirmation pending (last check still responded online).
-- **Remaining:** validate `terminal-zero`; O-1 mobile WAN; O-9 low-power/data
-  budgets; Gate 4 pair test; cleanup of remote-worker Nextcloud leftovers; Gate
-  6 cleanup and second offline copy.
+- **Terminal-zero:** online; networking, WireGuard, DNS, and web probes pass;
+  console/current-generation validation pending.
+- **Gaming-host-1:** powered off and retired; DNS/backup confirmation pending.
+- **Remaining:** validate terminal-zero console/current generation; O-1 mobile
+  WAN; O-9 low-power/data budgets; Gate 4 pair test; cleanup of remote-worker
+  Nextcloud leftovers; Gate 6 cleanup and second offline copy.
 
 ## 4. Service migration matrix
 
@@ -263,9 +263,9 @@ systems.
    Loss of local-nas Gitea/Nextcloud data is accepted (D-19).
 5. **Gate 4 — pair.** Maintain `remote-worker` as primary; if it fails, allow
    `pillar-of-autum` to subsume it as the general local nginx gateway (O-10).
-6. **Gate 5 — releases.** `gaming-host-1` retired in configuration; final
-   power-off/DNS/backup confirmation pending. `alpha-one` mothballed in-tree;
-   `remote-builder` and `terminal-nx-01` retained; printer in low-power standby.
+6. **Gate 5 — releases.** `gaming-host-1` powered off and retired; DNS/backup
+   confirmation pending. `alpha-one` mothballed in-tree; `remote-builder` and
+   `terminal-nx-01` retained; printer in low-power standby.
 7. **Gate 6 — clean.** Remove stale DDNS records; revoke keys/tokens; wipe
    disks before disposal; record the final seed manifest. **Verify the
    WireGuard peer set before and after every release** (D-18).
