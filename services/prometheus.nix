@@ -353,6 +353,30 @@ in
     };
   };
 
+  # LDAP login for Grafana. The directory permits anonymous search, so no
+  # bind password is written here; the user bind still verifies the password.
+  environment.etc."grafana/ldap.toml".text = ''
+    [[servers]]
+    host = "ldap.johnbargman.net"
+    port = 636
+    use_ssl = true
+    start_tls = false
+    ssl_skip_verify = false
+    search_filter = "(uid=%s)"
+    search_base_dns = [ "ou=users,dc=johnbargman,dc=net" ]
+
+    [servers.attributes]
+    username = "uid"
+    name = "cn"
+    surname = "sn"
+    email = "mail"
+
+    # All authenticated directory users get read-only access by default.
+    [[servers.group_mappings]]
+    group_dn = "*"
+    org_role = "Viewer"
+  '';
+
   services.grafana = {
     enable = true;
     settings = {
@@ -362,6 +386,11 @@ in
         # secret_key is required since nixpkgs 26.05 — no default provided.
         # Uses Grafana's file provider to read from secrix-managed secret.
         secret_key = "file://${config.secrix.system.secrets.grafana_secret_key.decrypted.path}";
+      };
+      "auth.ldap" = {
+        enabled = true;
+        config_file = "/etc/grafana/ldap.toml";
+        allow_sign_up = true;
       };
       server = {
         protocol = "http";
