@@ -129,6 +129,17 @@ on the host.
 `nix.buildMachines`; use `nix-shell`/`nix-env` with public caches for package
 additions.
 
+The display stack is declarative in `machines/display-1/default.nix`:
+
+- `librewolf-display.service` starts Grafana (`fleet-cpu-disk-light`) in the
+  first LibreWolf window;
+- it waits for the window, issues `i3-msg split v`, then opens the local
+  `gobi_stars.mp4` page in the second window;
+- the local video is imported into the Nix store with `builtins.path`;
+- `secondaryTarget` is the single place to replace the local-video page with
+  the TBD URL;
+- terminal autostart is disabled to preserve the two-window layout.
+
 While `arm-builder` is powered for its final build wave, build the display-1
 SD image and toplevel on a host that has arm-builder registered:
 
@@ -142,8 +153,11 @@ Archive the image path, toplevel closure, checksums, and the exact commit as the
 **last working image**. Validate on display-1:
 
 - boots and reaches the graphical console;
-- Chromium and the terminal autostart;
-- WireGuard, DNS, and LAN web access;
+- exactly two LibreWolf windows, tiled vertically;
+- the top window loads Grafana `fleet-cpu-disk-light`;
+- the bottom window plays the local Nix-store video loop;
+- the terminal service is intentionally not autostarted;
+- WireGuard, DNS, and LAN web access work;
 - no failed units;
 - `nix-shell -p hello --run hello` works from public caches.
 

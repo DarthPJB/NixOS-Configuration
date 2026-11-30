@@ -61,9 +61,12 @@ pools and **not** in B2/MinIO backups.
 2. `pillar-of-autum`: enable the local web gateway, TLS/ACME, LiteLLM **control
    plane**, and Open-WebUI; do **not** enable local inference.
 3. `display-1`: minimal display/console path; **display-console only (D-21)**,
-   no builder role. Freeze the current configuration as the last working image;
-   build/archive it on arm-builder, validate, and keep arm-builder restorable
-   afterward. Package additions use `nix-shell`/`nix-env` via public caches.
+   no builder role. The final image runs the declarative LibreWolf stack:
+   Grafana `fleet-cpu-disk-light` above the local Nix-store video loop, with
+   `secondaryTarget` reserved for the TBD URL. Freeze the current configuration
+   as the last working image; build/archive it on arm-builder, validate, and
+   keep arm-builder restorable afterward. Package additions use
+   `nix-shell`/`nix-env` via public caches.
 4. `terminal-zero`: operator fallback computing; local console without WAN.
 5. **Stand up Prometheus/Grafana on pillar**: Prometheus `:8080` (same as the
    prior NAS service; **LiteLLM moves to `:4000`**), Grafana `:3101`; cap
