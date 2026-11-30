@@ -8,10 +8,12 @@
 **Gate 1 residual:** `terminal-zero` reached the current generation; networking,
 WireGuard, DNS, and web probes validated. It is currently degraded by a failed
 `rclone-sync-obsidian-v3` stale-lock run, and console validation/O-1/O-9 remain.
-**Gate 2 residual:** optional Gitea/Open-WebUI/Nextcloud cleanup; alpha-three is
-released. Gate 4 (pair test) remains; `gaming-host-1` is powered off
-(2026-11-29), with DNS/backup confirmation outstanding. Golden registration is
-deferred post-completion (N-2).
+`display-1` is display/console-only (D-21) and its **last working image** must be
+built/archived during arm-builder’s final build wave. **Gate 2 residual:**
+optional Gitea/Open-WebUI/Nextcloud cleanup; alpha-three is released. Gate 4
+(pair test) remains; `gaming-host-1` is powered off (2026-11-29), with DNS/backup
+confirmation outstanding; arm-builder is released/cold-retained after the
+display-1 build. Golden registration is deferred post-completion (N-2).
 **Progress (2026-11-29):** TSDB copied to pillar and historical queries
 verified; local-nas Prometheus/Grafana source powered down; alpha-three released
 and dormant; LiteLLM active on pillar `:4000`; Grafana LDAP login confirmed with
@@ -58,7 +60,10 @@ pools and **not** in B2/MinIO backups.
    mobile-data WAN fallback (USB tether/4G-5G) and low-TTL local DNS cache.
 2. `pillar-of-autum`: enable the local web gateway, TLS/ACME, LiteLLM **control
    plane**, and Open-WebUI; do **not** enable local inference.
-3. `display-1`: minimal display/console path.
+3. `display-1`: minimal display/console path; **display-console only (D-21)**,
+   no builder role. Freeze the current configuration as the last working image;
+   build/archive it on arm-builder, validate, and keep arm-builder restorable
+   afterward. Package additions use `nix-shell`/`nix-env` via public caches.
 4. `terminal-zero`: operator fallback computing; local console without WAN.
 5. **Stand up Prometheus/Grafana on pillar**: Prometheus `:8080` (same as the
    prior NAS service; **LiteLLM moves to `:4000`**), Grafana `:3101`; cap
@@ -134,10 +139,14 @@ Gitea/Nextcloud data is accepted under D-19.
 1. `gaming-host-1`: **powered off 2026-11-29** and retired in configuration.
    DNS removal and backup verification must still be confirmed before declaring
    it fully retired.
-2. `alpha-one`: mothball in-tree; keep config + golden; no child repo.
-3. `remote-builder`: **retained medium priority** — do not terminate.
-4. `terminal-nx-01`: **retained high priority** — do not release.
-5. `remote-worker`: maintained as primary; client scope untouched (O-6).
+2. `arm-builder`: after the display-1 final image is built, archived, and
+   validated, release it from active duty; make its config/image/keys
+   cold-restorable. Do not wipe it. Add it to `dormantConfigurations` only
+   after the final build is proven.
+3. `alpha-one`: mothball in-tree; keep config + golden; no child repo.
+4. `remote-builder`: **retained medium priority** — do not terminate.
+5. `terminal-nx-01`: **retained high priority** — do not release.
+6. `remote-worker`: maintained as primary; client scope untouched (O-6).
 
 ## Gate 6 — Clean
 
@@ -153,14 +162,17 @@ Gitea/Nextcloud data is accepted under D-19.
 1. Clear the stale `rclone-sync-obsidian-v3` bisync lock and restart the unit;
    validate the terminal-zero console and confirm no failed units. Networking,
    WireGuard, DNS, and web probes already pass on the current generation.
-2. Complete O-1 (mobile-data WAN) and O-9 (low-power/data budgets).
-3. Run Gate 4 pair tests: WG-only access, public/client vhosts, ACME renewal,
+2. With `arm-builder` powered for its final wave, build and archive
+   `.#packages.aarch64-linux.display-1` and the display-1 toplevel; validate
+   the image on display-1; then release arm-builder as cold-restorable (D-21).
+3. Complete O-1 (mobile-data WAN) and O-9 (low-power/data budgets).
+4. Run Gate 4 pair tests: WG-only access, public/client vhosts, ACME renewal,
    and pillar fallback.
-4. Confirm `gaming-host-1` DNS/backups are removed or verified; it is powered
+5. Confirm `gaming-host-1` DNS/backups are removed or verified; it is powered
    off and retired.
-5. Clean up remote-worker Nextcloud leftovers and confirm the Open-WebUI/forge
+6. Clean up remote-worker Nextcloud leftovers and confirm the Open-WebUI/forge
    disposition.
-6. Complete Gate 6: stale DDNS records, token revocation, WireGuard peer count,
+7. Complete Gate 6: stale DDNS records, token revocation, WireGuard peer count,
    final seed manifest, and the second offline copy.
 
 ---

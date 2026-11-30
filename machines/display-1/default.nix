@@ -1,3 +1,6 @@
+# D-21: display-1 is display/console-only; it is not an aarch64 builder.
+# Packages are added with nix-shell/nix-env via public caches until arm-builder
+# is restored. This configuration is frozen as the last working display image.
 { pkgs
 , config
 , lib

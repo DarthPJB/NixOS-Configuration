@@ -43,6 +43,7 @@ minimum is the four-system set (§3.1); heavy compute is on demand on `LINDA`.
 | D-18 | **WireGuard restoration invariant (2026-11-28).** All WireGuard keys and peer authorisations are **retained and valid** for routing/restoration. `cortex-alpha` remains the hub. As long as cortex DNS and outbound networking are active, the hub will admit known peers so mothballed or released systems can be restored. **Do not prune peer entries, rotate keys, or delete `secrets/public_keys/wireguard/*` / `secrets/private_keys/wireguard/*` during the fold-down.** |
 | D-19 | **Local-nas Gitea/Nextcloud data is expendable; power-down intended (user, 2026-11-29).** Gitea and Nextcloud data held on `local-nas` may be lost and **require no migration, export, or verification** before the black box is sealed. Gitea migration to `remote-worker` is **not a blocker** for local-nas power-down; if the forge service is retained, it must be rebuilt/migrated separately. All other non-expendable local-nas archival data remains covered by D-17(12). The user intends to **power down `local-nas` in the near future**, after the non-expendable data and monitoring cutover are verified. |
 | D-20 | **Local-nas powered down and dormant (user, 2026-11-29).** `local-nas` is powered down and moved to `dormantConfigurations`. Machine config, topology, golden, and WireGuard peer/key remain in-tree (D-18); re-activation requires explicit power-on and deployment. Local-nas is no longer an active scrape target. |
+| D-21 | **Display-1 is display/console-only; final image (user, 2026-11-30).** `display-1` is retained solely as the minimal display/console. It is **not** an aarch64 builder; package additions are made with `nix-shell`/`nix-env` through public caches until `arm-builder` is restored. The current display configuration is frozen as the **last working image** for display-1. Build and archive that image during `arm-builder`’s final build wave, then release `arm-builder` from active duty; retain its config, image/closure, and keys as a **cold-restorable** aarch64 builder. No further display-1 image rebuilds are expected. |
 
 ## 3. Target shape
 
@@ -92,7 +93,7 @@ data/telemetry black box.
 | Data/telemetry black box | `local-nas` | **powered down and dormant**; full retention of non-expendable data; never wipe |
 | Operator fallback / console | `terminal-zero` | low power |
 | High-priority workstation | `terminal-nx-01` | retained; on demand |
-| Minimal display / kiosk | `display-1` | low power |
+| Minimal display / kiosk | `display-1` | low power; display-console only; frozen final image |
 | Printing | `print-controller` | low-power standby; active |
 | CI / cache | `remote-builder` | medium priority; retained |
 | Forge / directory | Gitea on `remote-worker`; LDAP on `cortex-alpha` | forge may be retired if unused |
@@ -150,12 +151,12 @@ mode must prune `/nix` and Steam before adding copies.
 | `cortex-alpha` | online | LAN router/NAT, DHCP/DNS, WireGuard hub, LDAP |
 | `pillar-of-autum` | online | Local gateway, LiteLLM `:4000`, Prometheus/Grafana |
 | `LINDA` | online, on demand | Inference/heavy compute, last-stand virtualiser |
-| `display-1` | online | Minimal display/console |
+| `display-1` | online | Minimal display/console; frozen final image; no builder role |
 | `terminal-nx-01` | online | High-priority workstation |
 | `display-2` | offline | Display; active configuration |
 | `terminal-zero` | online, degraded | Operator fallback; current generation; network/WG/DNS/web validated; `rclone-sync-obsidian-v3` stale lock failed |
 | `print-controller` | offline | Klipper printer; low-power standby |
-| `arm-builder` | offline | aarch64 builder; active configuration |
+| `arm-builder` | offline | aarch64 builder; final display-1 build wave, then release/cold-retain |
 
 **Offsite**
 
@@ -196,9 +197,14 @@ systems.
   probes pass. Degraded by `rclone-sync-obsidian-v3` stale bisync lock; console
   validation pending.
 - **Gaming-host-1:** powered off and retired; DNS/backup confirmation pending.
+- **Display-1:** display-console only; current image is stale. Build/archive
+  the frozen final image during arm-builder’s final build wave; no builder role.
+- **Arm-builder:** offline; retain as cold-restorable aarch64 builder after the
+  display-1 final build; do not wipe config/image/keys.
 - **Remaining:** clear/restart terminal-zero rclone sync and validate console;
-  O-1 mobile WAN; O-9 low-power/data budgets; Gate 4 pair test; cleanup of
-  remote-worker Nextcloud leftovers; Gate 6 cleanup and second offline copy.
+  build/validate display-1 final image; release arm-builder; O-1 mobile WAN;
+  O-9 low-power/data budgets; Gate 4 pair test; cleanup of remote-worker
+  Nextcloud leftovers; Gate 6 cleanup and second offline copy.
 
 ## 4. Service migration matrix
 
@@ -248,10 +254,11 @@ systems.
 2. **Gate 1 — minimal set and monitoring.** Prepare `cortex-alpha` (LAN router,
    DHCP/DNS/WG, mobile-data WAN fallback), `pillar-of-autum` (web gateway,
    LiteLLM control, Open-WebUI, **Prometheus `:8080` / Grafana `:3101`**,
-   reduced scrape set), `display-1` (minimal display), and `terminal-zero`
-   (operator fallback). Stand up pillar Prometheus, then **copy the 2.4 GiB
-   local-nas TSDB to it** (D-16), restore ownership, and verify historical
-   queries. Validate with LINDA and `local-nas` powered off.
+   reduced scrape set), `display-1` (minimal display/console; **frozen final
+   image**, no builder), and `terminal-zero` (operator fallback). Stand up
+   pillar Prometheus, then **copy the 2.4 GiB local-nas TSDB to it** (D-16),
+   restore ownership, and verify historical queries. Validate with LINDA and
+   `local-nas` powered off.
 3. **Gate 2 — services and database consolidation.** Move inference and heavy
    processing to `LINDA`; move LiteLLM/Open-WebUI to `pillar-of-autum`
    (`:4000`/`:8081`); **LDAP stays on `cortex-alpha`**; retire Nextcloud; release
@@ -265,8 +272,10 @@ systems.
 5. **Gate 4 — pair.** Maintain `remote-worker` as primary; if it fails, allow
    `pillar-of-autum` to subsume it as the general local nginx gateway (O-10).
 6. **Gate 5 — releases.** `gaming-host-1` powered off and retired; DNS/backup
-   confirmation pending. `alpha-one` mothballed in-tree; `remote-builder` and
-   `terminal-nx-01` retained; printer in low-power standby.
+   confirmation pending. `display-1` frozen as the final display image; after
+   that build, release `arm-builder` from active duty and retain it as a
+   cold-restorable builder (D-21). `alpha-one` mothballed in-tree;
+   `remote-builder` and `terminal-nx-01` retained; printer in low-power standby.
 7. **Gate 6 — clean.** Remove stale DDNS records; revoke keys/tokens; wipe
    disks before disposal; record the final seed manifest. **Verify the
    WireGuard peer set before and after every release** (D-18).

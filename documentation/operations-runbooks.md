@@ -68,10 +68,11 @@ Consolidated reference for operational procedures, security model, and secret ma
 Active = still in `nixosConfigurations`; live status observed 2026-11-29.
 
 **Onsite:** `cortex-alpha` (online), `pillar-of-autum` (online), `LINDA`
-(online/on demand), `display-1` (online), `terminal-nx-01` (online),
-`display-2` (offline), `terminal-zero` (online, current generation, degraded by
-rclone obsidian lock; network/WG/DNS/web pass), `print-controller`
-(offline/standby), `arm-builder` (offline).
+(online/on demand), `display-1` (online; display-console only; frozen final
+image), `terminal-nx-01` (online), `display-2` (offline), `terminal-zero`
+(online, current generation, degraded by rclone obsidian lock;
+network/WG/DNS/web pass), `print-controller` (offline/standby), `arm-builder`
+(offline; final display-1 build wave, then cold-retain).
 
 **Offsite:** `remote-worker` (online), `remote-builder` (online),
 `cluster-box` (offline; external/unmanaged).
@@ -111,14 +112,43 @@ on the host.
 - **Gate 1:** monitoring and TSDB copy done; `terminal-zero` is on the current
   generation with network/WG/DNS/web validated, but degraded by a failed
   `rclone-sync-obsidian-v3` stale lock; console validation and O-1/O-9 remain.
+  `display-1` final image is pending the arm-builder final build wave.
 - **Gate 2:** LiteLLM/UI and alpha-three done; optional Gitea/Open-WebUI/
   Nextcloud cleanup remains.
 - **Gate 3:** complete — local-nas powered down and dormant.
 - **Gate 4:** pair test pending.
 - **Gate 5:** `gaming-host-1` powered off and retired; DNS/backup confirmation
-  pending; retained systems unchanged.
+  pending. `display-1` is frozen as the final display image; release
+  `arm-builder` to cold-restorable status after that image is validated.
 - **Gate 6:** cleanup, token revocation, final seed manifest, and second offline
   copy pending.
+
+### Display-1 final image (D-21)
+
+`display-1` is display/console-only. Do **not** add it to
+`nix.buildMachines`; use `nix-shell`/`nix-env` with public caches for package
+additions.
+
+While `arm-builder` is powered for its final build wave, build the display-1
+SD image and toplevel on a host that has arm-builder registered:
+
+```bash
+nix build .#packages.aarch64-linux.display-1 --no-link --print-out-paths
+nix build .#nixosConfigurations.display-1.config.system.build.toplevel \
+  --no-link --print-out-paths
+```
+
+Archive the image path, toplevel closure, checksums, and the exact commit as the
+**last working image**. Validate on display-1:
+
+- boots and reaches the graphical console;
+- Chromium and the terminal autostart;
+- WireGuard, DNS, and LAN web access;
+- no failed units;
+- `nix-shell -p hello --run hello` works from public caches.
+
+After validation, release `arm-builder` from active duty and retain its config,
+image/closure, and keys as a cold-restorable builder. Do not wipe it.
 
 ### Low-power / low-bandwidth rules
 
