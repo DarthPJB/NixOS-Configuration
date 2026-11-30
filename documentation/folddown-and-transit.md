@@ -153,7 +153,7 @@ mode must prune `/nix` and Steam before adding copies.
 | `display-1` | online | Minimal display/console |
 | `terminal-nx-01` | online | High-priority workstation |
 | `display-2` | offline | Display; active configuration |
-| `terminal-zero` | online | Operator fallback; network/WG/DNS/web validated; console/current-generation validation pending |
+| `terminal-zero` | online, degraded | Operator fallback; current generation; network/WG/DNS/web validated; `rclone-sync-obsidian-v3` stale lock failed |
 | `print-controller` | offline | Klipper printer; low-power standby |
 | `arm-builder` | offline | aarch64 builder; active configuration |
 
@@ -192,12 +192,13 @@ systems.
 - **DNS:** internal and public `agentic-gateway`, `ollama`, `prometheus`, and
   `grafana` point to pillar `10.88.127.110`.
 - **Alpha-three:** released and dormant.
-- **Terminal-zero:** online; networking, WireGuard, DNS, and web probes pass;
-  console/current-generation validation pending.
+- **Terminal-zero:** current generation; networking, WireGuard, DNS, and web
+  probes pass. Degraded by `rclone-sync-obsidian-v3` stale bisync lock; console
+  validation pending.
 - **Gaming-host-1:** powered off and retired; DNS/backup confirmation pending.
-- **Remaining:** validate terminal-zero console/current generation; O-1 mobile
-  WAN; O-9 low-power/data budgets; Gate 4 pair test; cleanup of remote-worker
-  Nextcloud leftovers; Gate 6 cleanup and second offline copy.
+- **Remaining:** clear/restart terminal-zero rclone sync and validate console;
+  O-1 mobile WAN; O-9 low-power/data budgets; Gate 4 pair test; cleanup of
+  remote-worker Nextcloud leftovers; Gate 6 cleanup and second offline copy.
 
 ## 4. Service migration matrix
 

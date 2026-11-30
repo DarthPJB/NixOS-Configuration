@@ -69,9 +69,9 @@ Active = still in `nixosConfigurations`; live status observed 2026-11-29.
 
 **Onsite:** `cortex-alpha` (online), `pillar-of-autum` (online), `LINDA`
 (online/on demand), `display-1` (online), `terminal-nx-01` (online),
-`display-2` (offline), `terminal-zero` (online — network/WG/DNS/web validated;
-console/current-gen pending), `print-controller` (offline/standby),
-`arm-builder` (offline).
+`display-2` (offline), `terminal-zero` (online, current generation, degraded by
+rclone obsidian lock; network/WG/DNS/web pass), `print-controller`
+(offline/standby), `arm-builder` (offline).
 
 **Offsite:** `remote-worker` (online), `remote-builder` (online),
 `cluster-box` (offline; external/unmanaged).
@@ -108,9 +108,9 @@ on the host.
 
 ### Current gate status
 
-- **Gate 1:** monitoring and TSDB copy done; `terminal-zero` is online with
-  network/WG/DNS/web validated; console/current-generation validation remains;
-  O-1/O-9 open.
+- **Gate 1:** monitoring and TSDB copy done; `terminal-zero` is on the current
+  generation with network/WG/DNS/web validated, but degraded by a failed
+  `rclone-sync-obsidian-v3` stale lock; console validation and O-1/O-9 remain.
 - **Gate 2:** LiteLLM/UI and alpha-three done; optional Gitea/Open-WebUI/
   Nextcloud cleanup remains.
 - **Gate 3:** complete — local-nas powered down and dormant.

@@ -5,12 +5,13 @@
 **Doctrine:** [`documentation/folddown-and-transit.md`](../../documentation/folddown-and-transit.md)
 **Status:** ACTIVE — **Gate 3 complete** (local-nas powered down and dormant,
 2026-11-29). Monitoring and Grafana authentication are live on pillar.
-**Gate 1 residual:** `terminal-zero` is online; networking, WireGuard, DNS, and
-web probes validated, but console/current-generation validation and O-1/O-9
-remain. **Gate 2 residual:** optional Gitea/Open-WebUI/Nextcloud cleanup;
-alpha-three is released. Gate 4 (pair test) remains; `gaming-host-1` is powered
-off (2026-11-29), with DNS/backup confirmation outstanding. Golden registration
-is deferred post-completion (N-2).
+**Gate 1 residual:** `terminal-zero` reached the current generation; networking,
+WireGuard, DNS, and web probes validated. It is currently degraded by a failed
+`rclone-sync-obsidian-v3` stale-lock run, and console validation/O-1/O-9 remain.
+**Gate 2 residual:** optional Gitea/Open-WebUI/Nextcloud cleanup; alpha-three is
+released. Gate 4 (pair test) remains; `gaming-host-1` is powered off
+(2026-11-29), with DNS/backup confirmation outstanding. Golden registration is
+deferred post-completion (N-2).
 **Progress (2026-11-29):** TSDB copied to pillar and historical queries
 verified; local-nas Prometheus/Grafana source powered down; alpha-three released
 and dormant; LiteLLM active on pillar `:4000`; Grafana LDAP login confirmed with
@@ -66,13 +67,15 @@ pools and **not** in B2/MinIO backups.
    was copied to pillar; historical queries verified; local-nas Prometheus and
    Grafana are powered down with the host.
 7. Validate with `LINDA` and `local-nas` powered off: DHCP/DNS, WG, web UI,
-   console, monitoring, deferred cert renewal. **`terminal-zero` is powered on
-   (old 2026-10-06 generation); validation remains.**
+   console, monitoring, deferred cert renewal. **`terminal-zero` is on the
+   current generation; network/WG/DNS/web pass. It is degraded because
+   `rclone-sync-obsidian-v3` has a stale bisync lock; console validation remains.**
 8. Set the low-power/data budgets (O-9) and record them. **Open.**
 
 **Acceptance:** the four-system minimum operates a full internal scenario,
 including historical monitoring without local-nas. Monitoring/monitoring-auth
-are live; terminal-zero validation remains.
+and terminal-zero networking are live; the rclone lock and console validation
+remain.
 
 ## Gate 2 — Services and database consolidation (mostly complete; cleanup only)
 
@@ -147,8 +150,9 @@ Gitea/Nextcloud data is accepted under D-19.
 
 ## Next actions
 
-1. Validate `terminal-zero` console/current generation; networking, WireGuard,
-   DNS, and web probes already pass.
+1. Clear the stale `rclone-sync-obsidian-v3` bisync lock and restart the unit;
+   validate the terminal-zero console and confirm no failed units. Networking,
+   WireGuard, DNS, and web probes already pass on the current generation.
 2. Complete O-1 (mobile-data WAN) and O-9 (low-power/data budgets).
 3. Run Gate 4 pair tests: WG-only access, public/client vhosts, ACME renewal,
    and pillar fallback.
