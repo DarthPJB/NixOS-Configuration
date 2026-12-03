@@ -1,7 +1,7 @@
 { config
 , lib
 , pkgs
-, pkgs_llm
+, llm-flake
 , ...
 }:
 
@@ -10,10 +10,10 @@
     code = "lite-xl .&";
   };
   environment.systemPackages = with pkgs; [
-    # LLM tooling tracks nixpkgs_llm (latest unstable) via the pkgs_llm module
-    # arg — the same pattern as environments/steam.nix and services/ollama.nix.
-    pkgs_llm.claude-code
-    pkgs_llm.cursor-cli
+    # LLM tooling tracks llm-flake via the llm-flake module arg.
+    llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.cursor-agent
+    llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.grok
+    llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
     pkgs.gpp
     pkgs.git-lfs
     pkgs.entr
