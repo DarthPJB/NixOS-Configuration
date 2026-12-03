@@ -62,8 +62,9 @@ pools and **not** in B2/MinIO backups.
    plane**, and Open-WebUI; do **not** enable local inference.
 3. `display-1`: minimal display/console path; **display-console only (D-21)**,
    no builder role. The final image runs the declarative LibreWolf stack:
-   Grafana `fleet-cpu-disk-light` above the local Nix-store video loop, with
-   `secondaryTarget` reserved for the TBD URL. Freeze the current configuration
+   Grafana `fleet-cpu-disk-light` above VLC playing the prefetched
+   `/nix/store/6vwr7r6ia9l504j51psgapji79k3q0k3-video-mix` directory. Freeze
+   the current configuration
    as the last working image; build/archive it on arm-builder, validate, and
    keep arm-builder restorable afterward. Package additions use
    `nix-shell`/`nix-env` via public caches.

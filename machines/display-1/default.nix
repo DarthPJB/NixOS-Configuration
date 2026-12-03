@@ -9,43 +9,29 @@
 , ...
 }:
 let
-  # Two vertically tiled LibreWolf windows: Grafana + secondary target.
+  # Two vertically tiled windows: LibreWolf/Grafana above VLC.
   # The display dashboard is the generated "Fleet Overview (display)".
   grafanaDashboardUid = "fleet-cpu-disk-light";
   grafanaDashboardSlug = "fleet-overview-display";
   grafanaUrl = "https://grafana.johnbargman.net/d/${grafanaDashboardUid}/${grafanaDashboardSlug}?kiosk&refresh=30s";
 
-  # The repo video is copied into the Nix store as an immutable local asset.
-  # Change this single path to select a different local loop.
-  localVideo = builtins.path {
-    path = ../../ascetics_bin/video/gobi_stars.mp4;
-    name = "display-1-loop.mp4";
-  };
-  localVideoPage = pkgs.writeText "display-1-video.html" ''
-    <!doctype html>
-    <html>
-      <head>
-        <meta charset="utf-8">
-        <title>display-1 local loop</title>
-      </head>
-      <body style="margin:0;background:#000;overflow:hidden">
-        <video autoplay muted loop playsinline preload="auto"
-          style="width:100vw;height:100vh;object-fit:cover"
-          src="file://${localVideo}"></video>
-      </body>
-    </html>
-  '';
-
-  # TODO: replace with the TBD second URL when chosen. For now the local
-  # video page occupies the second tiled window, removing the live YouTube
-  # stream and its network/decode load.
-  secondaryTarget = "file://${localVideoPage}";
+  # Prefetched video collection. Keep the store-path context without using
+  # builtins.storePath (which is impure): Nix will treat video-mix as a store
+  # dependency and include it in the closure. VLC receives the directory
+  # directly and ignores the non-media .sh helper.
+  videoPath = builtins.appendContext
+    "/nix/store/6vwr7r6ia9l504j51psgapji79k3q0k3-video-mix"
+    {
+      "/nix/store/6vwr7r6ia9l504j51psgapji79k3q0k3-video-mix" = {
+        path = true;
+      };
+    };
 
   # One supervised stack: start Grafana, wait for its window, make the next
-  # split vertical, then open the local video underneath it.
+  # split vertical, then open VLC underneath it.
   displayStack = pkgs.writeShellApplication {
-    name = "display-1-librewolf-stack";
-    runtimeInputs = [ pkgs.coreutils pkgs.gnugrep pkgs.i3 ];
+    name = "display-1-grafana-vlc-stack";
+    runtimeInputs = [ pkgs.coreutils pkgs.gnugrep pkgs.i3 pkgs.vlc ];
     text = ''
       ${lib.getExe pkgs.librewolf} --new-window "${grafanaUrl}" &
       browser_pid=$!
@@ -54,8 +40,9 @@ let
         if ${lib.getExe' pkgs.i3 "i3-msg"} -t get_tree 2>/dev/null \
           | ${lib.getExe pkgs.gnugrep} -qi librewolf; then
           ${lib.getExe' pkgs.i3 "i3-msg"} split v
-          ${lib.getExe pkgs.librewolf} --new-window "${secondaryTarget}"
-          wait "$browser_pid"
+          ${lib.getExe pkgs.vlc} "${videoPath}" &
+          vlc_pid=$!
+          wait "$browser_pid" "$vlc_pid"
           exit 0
         fi
         ${lib.getExe' pkgs.coreutils "sleep"} 1
@@ -84,27 +71,24 @@ in
   sdImage.compressImage = false;
   enableWgTopology.enable = true;
 
-  # Local-file playback and unattended display behaviour.
+  # Unattended display behaviour for the Grafana window.
   programs.firefox.preferences = {
-    "media.autoplay.default" = 0;
-    "media.autoplay.blocking_policy" = 0;
-    "security.fileuri.strict_origin_policy" = false;
     "browser.sessionstore.resume_from_crash" = false;
     "browser.tabs.warnOnClose" = false;
     "browser.shell.checkDefaultBrowser" = false;
   };
 
-  # Exactly two LibreWolf windows, stacked vertically by i3.
-  systemd.user.services.librewolf-display = {
+  # Exactly two windows, stacked vertically by i3: Grafana + VLC.
+  systemd.user.services.display-1-stack = {
     enable = true;
-    description = "LibreWolf display: Grafana + local video";
+    description = "Display stack: LibreWolf Grafana + VLC";
     wantedBy = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
     serviceConfig = {
       Type = "simple";
       Restart = "always";
       RestartSec = 5;
-      ExecStart = "${displayStack}/bin/display-1-librewolf-stack";
+      ExecStart = "${displayStack}/bin/display-1-grafana-vlc-stack";
       PassEnvironment = "DISPLAY XAUTHORITY";
     };
   };
