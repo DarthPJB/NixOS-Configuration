@@ -18,16 +18,15 @@
         "pure-nix-mcp": "pure-nix-mcp"
       },
       "locked": {
-        "lastModified": 1794400645,
-        "narHash": "sha256-OWX1WykzcEkgSY2AOAjWDXSHU8fgPvzgQV66vgWbNKM=",
+        "lastModified": 1796601938,
+        "narHash": "sha256-EV/Mzj9Xo0Hg0aovBUcA3pxjJpSNLJVXh9s4SlR+6JA=",
         "owner": "mecha-team-zero",
         "repo": "llm-core",
-        "rev": "ce2be14c4ea50c128ab4900ca9d8e0a1f08852c9",
+        "rev": "f6b349bd2560895a6c2f8152c2479e5deeec7e6a",
         "type": "gitlab"
       },
       "original": {
         "owner": "mecha-team-zero",
-        "ref": "fix-the-LLM",
         "repo": "llm-core",
         "type": "gitlab"
       }
@@ -2667,11 +2666,11 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1790510107,
-        "narHash": "sha256-EVMNYv7hYDDD9TGVT/hIyTYgpiXA8y3m5xIEIxuGNU0=",
+        "lastModified": 1794840529,
+        "narHash": "sha256-ySrWnmZB5UsZTYGHHnBjllT05O5iFjElCRS+mabtfP0=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "3181085bfd08663b6b9e60bc7a8395c2aaa741bd",
+        "rev": "e21fec321d73511849707a7585e4ea155ee4bf40",
         "type": "github"
       },
       "original": {
@@ -2929,6 +2928,7 @@
       },
       "original": {
         "owner": "Bargman-tech",
+        "ref": "master",
         "repo": "opencode-flake",
         "type": "github"
       }
@@ -2938,15 +2938,16 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1792689550,
-        "narHash": "sha256-0RcJozY3+YuzDxVRDrVzeLhNGtTGjRtW3DGw/xaHWsM=",
+        "lastModified": 1796485704,
+        "narHash": "sha256-LPSqFfvAKT9Z887USUb1W40DqJkpdhZr5InnWBflZ2Y=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "cdf1c200a671378458b50f9e3167405f1f326b24",
+        "rev": "8fbc3def19ed4d20bd040efbb768ea5721e45b5d",
         "type": "github"
       },
       "original": {
         "owner": "anomalyco",
+        "ref": "dev",
         "repo": "opencode",
         "type": "github"
       }
