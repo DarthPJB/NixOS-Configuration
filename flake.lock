@@ -3023,11 +3023,11 @@
         "nixpkgs": "nixpkgs_31"
       },
       "locked": {
-        "lastModified": 1790865676,
-        "narHash": "sha256-oEdFtEa6MqiNLDoIAp6eOc7Kkn2Y7gYFvRj4C//QDYs=",
+        "lastModified": 1796741463,
+        "narHash": "sha256-ZJqNacZTmTmMZiSdW6vOL/kyavvOJ1ANQgmp+ELPzcY=",
         "ref": "refs/heads/main",
-        "rev": "7ac38a2744b8aa7e51cdb81122ee6887bf6c89c5",
-        "revCount": 98,
+        "rev": "17d0f08483e9667abb085479a38dab570d906490",
+        "revCount": 101,
         "type": "git",
         "url": "https://gitlab.com/mecha-team-zero/bargman-website.git"
       },
