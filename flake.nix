@@ -21,6 +21,7 @@
       url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
       inputs.nix.follows = "nix-src";
     };
+    operation = { url = "git+ssh://git@operation.staging.platonic.systems:2222/dog_food/operation-studio.git"; };
     disko = { url = "https://flakehub.com/f/nix-community/disko/1"; inputs.nixpkgs.follows = "nixpkgs_stable"; };
     secrix.url = "github:Platonic-Systems/secrix";
     nixinate = { url = "github:Bargman-Tech/nixinate"; inputs.nixpkgs.follows = "nixpkgs_stable"; };
@@ -40,29 +41,19 @@
     denton-glasses.url = "git+https://gitlab.com/mecha-team-zero/denton-glasses.git";
     personal-site = { url = "git+https://gitlab.com/mecha-team-zero/bargman-website.git"; };
     LLM-CORE = { url = "gitlab:mecha-team-zero/llm-core"; inputs.nixpkgs.follows = "nixpkgs_llm"; inputs.nix-mcp-servers.inputs.nixpkgs.follows = "nixpkgs_stable"; };
-    # cluster-box (dlyon's on-site machine) — passthrough from Malayalam flake.
     # Uses git+https for netrc token authentication. The configuration is owned
-    # and operated by dlyon; John88 has architectural authority only.
-    # See: https://gitlab.com/mecha-team-zero/Malayalam/blob/main/documents/architecture-passthrough.md
     malayalam.url = "git+https://gitlab.com/mecha-team-zero/Malayalam.git";
     assimilator-probe.url = "git+https://gitlab.com/mecha-team-zero/assimilator-probe.git";
-    # gaming-host-1 — FIRST child machine flake (mayo-split Step 1). The child is
-    # the staging source of truth (bindings only, absent secrets). Production
-    # secrets are fulfilled via `extendModules` below (LDR-001 D-08).
-    # See opencode/plans/mayo-split-PLAN.md.
     gamingHost1.url = "git+https://gitlab.com/mecha-team-zero/gaming-host-1.git";
     # Shared configuration surface — topology engine (mktopology, mkRegistry,
-    # generators), mkKnownHosts, rclone-target (mayo-split Step 3). Both this
-    # flake and the child consume it; neither vendors the library any more.
     mayo.url = "git+https://github.com/Bargman-Tech/mayo.git";
     # GitHub Actions CI engine (secret-sauce plan R1) — mkCi + workflow apps,
-    # consumed gitlab-ci-style. Fleet data stays here (fleet arg below).
     nix-github-ci = {
       url = "github:Bargman-Tech/nix-github-ci";
       inputs.nixpkgs.follows = "nixpkgs_stable";
     };
   };
-  outputs = { self, deadnix, determinate, disko, nixinate, nixos-hardware, nixpkgs_stable, nixpkgs_unstable, nixpkgs_llm, llm-flake, hype-train-outlaw, star-citizen, parsecgaming, secrix, hype-train-claw, carmelsite, xlibre-overlay, ratty, ikbaeb-th, bargman-assets, denton-glasses, personal-site, LLM-CORE, malayalam, nix-src, assimilator-probe, gamingHost1, mayo, nix-github-ci }:
+  outputs = { self, deadnix, determinate, disko, nixinate, nixos-hardware, nixpkgs_stable, nixpkgs_unstable, nixpkgs_llm, llm-flake, hype-train-outlaw, star-citizen, parsecgaming, secrix, hype-train-claw, carmelsite, xlibre-overlay, ratty, ikbaeb-th, bargman-assets, denton-glasses, personal-site, LLM-CORE, malayalam, nix-src, assimilator-probe, gamingHost1, mayo, nix-github-ci, operation }:
     let
       nixpkgs = nixpkgs_stable.legacyPackages.x86_64-linux;
       lib = nixpkgs_stable.lib;
