@@ -116,6 +116,25 @@
     };
   };
 
+  # operation env-host registration token. Service-scoped so it exists only
+  # while the env-host unit is up; the unit reads it via LoadCredential.
+  secrix.services.pillar-of-autum.secrets.pillar-of-autum-env-host-token = {
+    encrypted.file = ../../secrets/pillar-of-autum-env-host-token;
+    decrypted = {
+      user = "pillar-of-autum";
+      group = "pillar-of-autum";
+      mode = "0400";
+    };
+  };
+
+  services.theEnvHost.instances.pillar-of-autum = {
+    serverUrl = "wss://operation.staging.platonic.systems";
+    serverPublicKey = "da4c7a63a4a6bdfcdf7225ea81797070a4053bc17f759f89eac92eedd80f96d3";
+    groupName = "darthpjb";
+    envHostName = "pillar-of-autum";
+    groupIdFile = config.secrix.services.pillar-of-autum.secrets.pillar-of-autum-env-host-token.decrypted.path;
+  };
+
   # ── Headed system (librex11 / XLibre X11) ─────────────────────
   # The X server itself is overlaid to xlibre-xserver by
   # xlibre-overlay.nixosModules.overlay-xlibre-xserver (flake.nix).

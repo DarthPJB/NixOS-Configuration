@@ -159,7 +159,12 @@
         ./modules/ssh-multiplex.nix
         # Skip nix test suite — OOMs on remote builders during source build.
         # The forked nix (darthpjb/nix-src) builds from source, not from cache.
-        ({ pkgs, lib, ... }: {
+        #
+        # LINDA is excluded: services.theRunner hard-wires its own patched
+        # nix (mkForce, so both definitions sit at the same priority and
+        # conflict). On LINDA the runner's nix wins; everywhere else this
+        # Determinate build stays.
+        ({ pkgs, lib, hostname, ... }: lib.mkIf (hostname != "LINDA") {
           nix.package = lib.mkForce (determinate.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (_old: { doCheck = false; }));
         })
         {
@@ -676,6 +681,19 @@
             xlibre-overlay.nixosModules.overlay-xlibre-xserver
             xlibre-overlay.nixosModules.overlay-all-xlibre-drivers
             ./modifier_imports/xlibre-patch-compat.nix
+            # theEnvHost's sandbox patch is verified against bubblewrap 0.11.0
+            # only and hard-stops eval on any other version (see the input's
+            # nix/bubblewrap-patched.nix). Our nixpkgs_stable now ships 0.12.0,
+            # so pin the 0.11.0 derivation from the input's own locked nixpkgs
+            # for this host instead of widening the input's `verified` list.
+            ({ ... }: {
+              nixpkgs.overlays = [
+                (_final: prev: {
+                  bubblewrap = operation.inputs.nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system}.bubblewrap;
+                })
+              ];
+            })
+            operation.nixosModules.theEnvHost
           ];
         };
 
@@ -692,6 +710,7 @@
             denton-glasses.nixosModules.eye-tracking
             denton-glasses.nixosModules.voxtype
             LLM-CORE.nixosModules.opencode-fleet
+            operation.nixosModules.theRunner
             {
               programs.ratty = {
                 enable = true;

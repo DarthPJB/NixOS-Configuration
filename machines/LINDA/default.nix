@@ -481,6 +481,25 @@ in
     };
   };
 
+  # operation runner registration token. Service-scoped so it exists only
+  # while the runner unit is up; the unit reads it via LoadCredential.
+  secrix.services.linda.secrets.LINDA-runner-token = {
+    encrypted.file = "${self}/secrets/LINDA-runner-token";
+    decrypted = {
+      user = "linda";
+      group = "linda";
+      mode = "0400";
+    };
+  };
+
+  services.theRunner.instances.linda = {
+    serverUrl = "wss://operation.staging.platonic.systems";
+    serverPublicKey = "da4c7a63a4a6bdfcdf7225ea81797070a4053bc17f759f89eac92eedd80f96d3";
+    groupName = "darthpjb";
+    runnerName = "LINDA";
+    groupIdFile = config.secrix.services.linda.secrets.LINDA-runner-token.decrypted.path;
+  };
+
   # OpenCode fleet configuration — full fleet with MCP servers
   services.opencode-fleet = {
     enable = true;
