@@ -7,6 +7,11 @@
 > the near future. This document describes the pre-fold-down stack; use the
 > fold-down doctrine for the target.
 
+> **Active design work (2026-12-13):** catalogue curation, on-demand residency,
+> and the GPU execution path are being redesigned on LINDA. The living decision
+> record is [`linda-inference-on-demand.md`](linda-inference-on-demand.md);
+> where the two disagree, the decision record wins.
+
 Self-hosted inference for the Bargman-Tech fleet, using Ollama behind one
 LiteLLM gateway (vLLM is available as a managed-service engine but is not
 deployed).
