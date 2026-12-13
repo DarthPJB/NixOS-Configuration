@@ -225,3 +225,30 @@ Prerequisite: D-05 retirement, then pulls (≈61 GB, against 19.5 GB free today)
 | Date | Change |
 |---|---|
 | 2026-12-13 | Created. Recorded measured baseline (F-01…F-09), decisions D-01…D-14, context geometry, and open decisions O-01…O-08. No configuration changed. |
+| 2026-12-13 | Pool availability anomaly recorded (F-10); unused legacy models pruned (F-11); three benchmark models pulled. |
+
+---
+
+## 10. Execution log
+
+| Time (2026-12-13) | Action | Result |
+|---|---|---|
+| 05:0x | Baseline inspection | F-01…F-09 |
+| 05:12 | `ollama-cuda` verification build started on `hyperhyper` (`--max-jobs 0`, builders enabled, detached tmux) | in progress |
+| 05:15 | Pruned unused legacy models: `qwen3-coder:30b`, `qwen3-coder:30b-a3b-q4_K_M`, `qwen2.5-coder:{32b-instruct-q5_K_M,7b,7b-16k}`, `qwen2.5:{32b-instruct-q5_K_M,7b,7b-16k,1.5b}`, `qwen3.8:27b-q4_K_M`, `JOSIEFIED-Qwen2.5:0.5b` | pool avail 394 GB |
+| 05:16 | Pull started: `ornith-1.5:9b`, `qwen4:35b-a3b`, `nemotron-3.5-bolt:74b-a9b` | ~117 MB/s |
+
+### Additional findings
+
+- **F-10** `/speed-storage` availability measured **19.5 GB** at 05:06 and
+  **345 GB** at 05:14 with no action from this session. Cause not established
+  (release of held snapshots is the likely explanation). Consequence: D-05
+  retirement is no longer a *space* prerequisite and is therefore deferred to
+  the catalogue-cutover deployment, where the retired routes, `services/ollama.nix`,
+  `services/litellm-backends.nix` and the goldens change **together**. Retiring
+  the Laguna tags early would break live gateway routes with no benefit.
+- **F-11** The legacy `qwen2.5` / `qwen3-coder` families were unused by the
+  gateway and are now removed. `ornith:9b`, `ornith:35b`, `qwen3:4b`,
+  `qwen3.5:9b`, `gemma4:12b` and the Laguna base tags were **kept** because each
+  backs a created tag that a live LiteLLM route still resolves through.
+
