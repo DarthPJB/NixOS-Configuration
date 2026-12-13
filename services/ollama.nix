@@ -8,19 +8,16 @@
     host = "10.88.127.88"; # WireGuard plane only — not loopback, not all interfaces
     port = 11434;
     package = pkgs_llm.ollama-cpu;
-    models = "/speed-storage/ollama";
+    modelsDir = "/speed-storage/ollama";
 
     # Disk catalog only. model-loader stays off at boot.
+    # Selection rationale: documentation/linda-inference-on-demand.md (2026-12-13
+    # bench). qwen4 = best long-context MoE on this CPU; ornith-1.5 = warm-tier
+    # candidate (small ctx, D-02/D-11); inkling-2-mini = test candidate.
     loadModels = [
-      "ornith:9b"
-      "ornith:35b"
-      "laguna-xs-2.1:q4_K_M"
-      "laguna-xs-2.1:bf16"
-      "laguna-s-2.1:q4_K_M"
-      "qwen3.8:27b"
-      "qwen3:4b"
-      "qwen3.5:9b"
-      "gemma4:12b"
+      "ornith-1.5:9b"
+      "qwen4:35b-a3b"
+      "inkling-2-mini"
     ];
 
     # Host limits only — not model policy. CPU cores are assigned per model
@@ -29,67 +26,32 @@
       OLLAMA_MAX_LOADED_MODELS = "1";
       OLLAMA_NUM_PARALLEL = "1";
       OLLAMA_KEEP_ALIVE = "1h"; # Unload after 1 hour idle — fleetwide standard
-      OLLAMA_LOAD_TIMEOUT = "20m"; # Allow large models (Laguna S 96GB) to load without connection drop
+      OLLAMA_LOAD_TIMEOUT = "20m"; # Allow large models to load without connection drop
     };
   };
 
   # Per-model Modelfiles. num_thread is llama.cpp -t: the CPU core count handed
-  # to each model at load. Ornith gets 38 cores, Laguna gets 48 — tuned per
-  # family, not per daemon.
-  environment.etc."ollama/modelfiles/linda-ornith9-q4-256k".text = ''
-    FROM ornith:9b
-    PARAMETER num_ctx 262144
-    PARAMETER num_thread 38
-  '';
-
-  environment.etc."ollama/modelfiles/linda-ornith35-q4-256k".text = ''
-    FROM ornith:35b
-    PARAMETER num_ctx 262144
-    PARAMETER num_thread 38
-  '';
-
-  environment.etc."ollama/modelfiles/linda-laguna-xs-q4-256k".text = ''
-    FROM laguna-xs-2.1:q4_K_M
-    PARAMETER num_ctx 262144
-    PARAMETER num_thread 48
-  '';
-
-  environment.etc."ollama/modelfiles/linda-laguna-xs-bf16-256k".text = ''
-    FROM laguna-xs-2.1:bf16
-    PARAMETER num_ctx 262144
-    PARAMETER num_thread 48
-  '';
-
-  environment.etc."ollama/modelfiles/linda-laguna-s-q4-256k".text = ''
-    FROM laguna-s-2.1:q4_K_M
-    PARAMETER num_ctx 262144
-    PARAMETER num_thread 48
-  '';
-
-  environment.etc."ollama/modelfiles/linda-qwen38-27b-q4-256k".text = ''
-    FROM qwen3.8:27b
-    PARAMETER num_ctx 262144
-    PARAMETER num_thread 48
-  '';
-
-  # Pillar comparison models — same num_ctx as pillar-of-autum for A/B testing.
-  # num_thread scaled up for LINDA's 48-core EPYC.
-  environment.etc."ollama/modelfiles/linda-qwen3-4b-32k".text = ''
-    FROM qwen3:4b
+  # to each model at load. Tuned per family, not per daemon.
+  # Warm tier: small context (D-02/D-11). 128k measured at 11.3 GB RSS (>10 GB
+  # warm budget) so default is kept small; raise only by explicit route/profile.
+  environment.etc."ollama/modelfiles/linda-ornith15-9b-32k".text = ''
+    FROM ornith-1.5:9b
     PARAMETER num_ctx 32768
-    PARAMETER num_thread 24
-  '';
-
-  environment.etc."ollama/modelfiles/linda-qwen35-9b-128k".text = ''
-    FROM qwen3.5:9b
-    PARAMETER num_ctx 131072
-    PARAMETER num_thread 32
-  '';
-
-  environment.etc."ollama/modelfiles/linda-gemma4-12b-256k".text = ''
-    FROM gemma4:12b
-    PARAMETER num_ctx 262144
     PARAMETER num_thread 38
+  '';
+
+  # Heavy agentic MoE: 256K viable (measured 32.6 GB RSS @256K, 10.7 tok/s decode).
+  environment.etc."ollama/modelfiles/linda-qwen4-35b-a3b-256k".text = ''
+    FROM qwen4:35b-a3b
+    PARAMETER num_ctx 262144
+    PARAMETER num_thread 48
+  '';
+
+  # Test candidate (Thinking Machines Inkling 2 Mini, 26B/5.4B active MoE).
+  environment.etc."ollama/modelfiles/linda-inkling2-mini-128k".text = ''
+    FROM inkling-2-mini
+    PARAMETER num_ctx 131072
+    PARAMETER num_thread 48
   '';
 
   # One-shot: materialise created tags after blobs exist.
