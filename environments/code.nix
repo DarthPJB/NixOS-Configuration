@@ -2,6 +2,7 @@
 , lib
 , pkgs
 , llm-flake
+, operation
 , ...
 }:
 
@@ -14,6 +15,8 @@
     llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.cursor-agent
     llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.grok
     llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
+    # operation CLI tracks the operation flake via the operation module arg.
+    operation.packages.${pkgs.stdenv.hostPlatform.system}.op
     pkgs.gpp
     pkgs.git-lfs
     pkgs.entr

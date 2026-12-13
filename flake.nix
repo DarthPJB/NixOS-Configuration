@@ -145,6 +145,7 @@
         inherit personal-site;
         inherit LLM-CORE;
         inherit llm-flake;
+        inherit operation;
         inherit pkgs_llm;
         inherit pkgsCuda;
         inherit pkgsCpuVllm;
