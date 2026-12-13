@@ -107,6 +107,7 @@ noted.
 | **D-12** | `OLLAMA_MAX_LOADED_MODELS=3` is an **experiment**, not a production invariant. | Expected result is flat aggregate throughput with 3× latency (F-09). |
 | **D-13** | **The CPU governor is a no-op.** Nothing is broken. | `amd_pstate=active` with EPP `balance_performance`; the `powersave` label is nominal, and 49 % scaling is idle clock. |
 | **D-14** | Warm-tier selection is decided **by measured RSS**, not by model size. | Defensible against vendor pages (D-11). |
+| **D-15** | The engine version is advanced by **updating the `nixpkgs_llm` input**, not by vendoring a package override or hand-patching a derivation. User ruling: *"don't do any fuckery in wiring this."* | One-input-at-a-time update is already permitted by the flake-update policy; a `pkgs/` copy of `package.nix` would be an unmaintained fork of a moving target. |
 
 ### Risk accepted
 
@@ -226,6 +227,7 @@ Prerequisite: D-05 retirement, then pulls (≈61 GB, against 19.5 GB free today)
 |---|---|
 | 2026-12-13 | Created. Recorded measured baseline (F-01…F-09), decisions D-01…D-14, context geometry, and open decisions O-01…O-08. No configuration changed. |
 | 2026-12-13 | Pool availability anomaly recorded (F-10); unused legacy models pruned (F-11); three benchmark models pulled. |
+| 2026-12-13 | Version gate on `qwen4` found and root-caused (F-12); `nixpkgs_llm` advanced per-input to obtain ollama 0.40.21 (D-15, F-14, F-15); store permission wall recorded (F-13). No NixOS configuration changed, nothing deployed. |
 
 ---
 
@@ -237,6 +239,10 @@ Prerequisite: D-05 retirement, then pulls (≈61 GB, against 19.5 GB free today)
 | 05:12 | `ollama-cuda` verification build started on `hyperhyper` (`--max-jobs 0`, builders enabled, detached tmux) | in progress |
 | 05:15 | Pruned unused legacy models: `qwen3-coder:30b`, `qwen3-coder:30b-a3b-q4_K_M`, `qwen2.5-coder:{32b-instruct-q5_K_M,7b,7b-16k}`, `qwen2.5:{32b-instruct-q5_K_M,7b,7b-16k,1.5b}`, `qwen3.8:27b-q4_K_M`, `JOSIEFIED-Qwen2.5:0.5b` | pool avail 394 GB |
 | 05:16 | Pull started: `ornith-1.5:9b`, `qwen4:35b-a3b`, `nemotron-3.5-bolt:74b-a9b` | ~117 MB/s |
+| 05:21 | `ornith-1.5:9b` (6.6 GB) and `nemotron-3.5-bolt:74b-a9b` (24 GB) pulled. **`qwen4:35b-a3b` refused** (F-12) | 2 of 3 landed |
+| 05:22 | Load probes at `num_ctx 4096`, `num_predict 1`: `nemotron` 17.9 s load; `qwen3.8:27b` 37.4 s; `ornith-1.5:9b` 15.2 s | all three CPU-runnable on 0.40.16 |
+| 05:4x | `nix flake update nixpkgs_llm` per-input (policy-compliant, D-15): `0.1.1122823` (2026-11-17) → `0.1.1139489` (2026-12-09) | ollama 0.40.16 → **0.40.21** |
+| 05:48 | `ollama-cuda` 0.40.21 verification build started (detached tmux, builders enabled, `--max-jobs 0`); CPU variant substituted from cache | building |
 
 ### Additional findings
 
@@ -251,4 +257,27 @@ Prerequisite: D-05 retirement, then pulls (≈61 GB, against 19.5 GB free today)
   gateway and are now removed. `ornith:9b`, `ornith:35b`, `qwen3:4b`,
   `qwen3.5:9b`, `gemma4:12b` and the Laguna base tags were **kept** because each
   backs a created tag that a live LiteLLM route still resolves through.
+- **F-12** `qwen4:35b-a3b` carries a hard **engine version gate**:
+  `model requires ollama version v0.40.21 or newer (current version is v0.40.16)`.
+  It is not a disk or architecture problem — the pull is refused before any blob
+  is transferred. No pin available at the time shipped ≥ 0.40.21
+  (`nixpkgs_llm` 0.40.16, `nixpkgs_stable` 0.40.3, `nixpkgs_unstable` 0.40.13).
+  Resolution: D-15 input update.
+- **F-13** A second daemon cannot be run by an unprivileged user against the
+  production store: `/speed-storage` is `root:root 0755`, and
+  `/speed-storage/ollama/{blobs,manifests,manifests-v2,metadata}` are
+  `ollama:ollama 0700`. `John88` holds no `ollama` group and no passwordless
+  `sudo`. Consequence for O-03: whichever shape is chosen, the GPU daemon must
+  either run as `ollama` (privileged) or own a separate store. A mixed-ownership
+  store is explicitly rejected — blobs written by `John88` would be unreadable to
+  the `ollama` daemon.
+- **F-14** `ollama` 0.40.21 still ships only `haswell` and `zen4` CPU kernels —
+  no `znver1/2/3`. The Zen 2 Threadripper continues to dispatch to `haswell`,
+  confirming F-08 across the version bump.
+- **F-15** The pin rename `services.ollama.models` → `services.ollama.modelsDir`
+  is present in the updated nixpkgs. LINDA still evaluates (rc=0) via the renamed
+  option's compatibility shim, emitting one warning. The rename is deferred to the
+  catalogue cutover rather than changed in isolation, because the option key
+  appears in `goldens/LINDA.json` and golden regeneration is not authorised here.
 
+---
