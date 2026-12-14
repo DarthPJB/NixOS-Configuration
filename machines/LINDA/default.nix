@@ -4,18 +4,20 @@
 , self
 , lib
 , hostname
-, LLM-CORE
 , pkgs_llm
 , ...
 }:
 let
-  opencode-v1 = LLM-CORE.inputs.opencode-flake.packages.x86_64-linux.opencode;
+  # The fleet V1 wrapper installed by services.opencode-fleet (LLM-CORE):
+  # exports the /var/lib/opencode + /etc/opencode path contract so the web
+  # service shares history and settings with the CLI.
+  opencode-v1 = "${config.system.path}/bin/opencode";
 
   opencode-web-launcher = pkgs.writeShellApplication {
     name = "opencode-web-launcher";
-    runtimeInputs = [ opencode-v1 pkgs.librewolf pkgs.curl ];
+    runtimeInputs = [ pkgs.librewolf pkgs.curl ];
     text = ''
-      ${lib.getExe opencode-v1} web --port 4108 &
+      ${opencode-v1} web --port 4108 &
       ${lib.getExe pkgs.curl} --silent --fail --connect-timeout 2 --retry 30 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:4108/
       exec ${lib.getExe pkgs.librewolf} http://127.0.0.1:4108
     '';
