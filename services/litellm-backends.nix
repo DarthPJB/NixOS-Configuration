@@ -4,46 +4,28 @@
 # gateway (the fold-down control plane). The `pillarUrl` seam carries the
 # co-located Ollama address (pillar binds the WG address, not loopback).
 { pillarUrl ? "http://10.88.127.110:11434/v1" }:
-{
-  # LINDA Ollama — one backend per created tag.
-  # Selection rationale: documentation/linda-inference-on-demand.md (2026-12-13).
-  # Context contract (F-06): maxInputTokens + maxOutputTokens must equal the
-  # tag's num_ctx in services/ollama.nix. Ollama's num_ctx is prompt PLUS
-  # completion, so advertising the full context as input oversubscribes it.
-  linda-ornith15-9b = {
-    url = "http://10.88.127.88:11434/v1";
-    modelType = "openai";
-    apiKey = "none";
-    models = [ "linda-ornith15-9b-32k" ];
-    maxInputTokens = 24576;
-    maxOutputTokens = 8192;
-    timeout = 300;
-    mode = "chat";
-    supportsFunctionCalling = true;
-  };
-  linda-qwen4-35b = {
-    url = "http://10.88.127.88:11434/v1";
-    modelType = "openai";
-    apiKey = "none";
-    models = [ "linda-qwen4-35b-a3b-128k" ];
-    maxInputTokens = 122880;
-    maxOutputTokens = 8192;
-    timeout = 3600;
-    mode = "chat";
-    supportsFunctionCalling = true;
-  };
-  linda-inkling2-mini = {
-    url = "http://10.88.127.88:11434/v1";
-    modelType = "openai";
-    apiKey = "none";
-    models = [ "linda-inkling2-mini-128k" ];
-    maxInputTokens = 122880;
-    maxOutputTokens = 8192;
-    timeout = 1200;
-    mode = "chat";
-    supportsFunctionCalling = true;
-  };
-
+let
+  # LINDA tags and context geometry come from the shared profile catalogue
+  # (also consumed by services/ollama.nix), so advertised routes and created
+  # tags cannot skew.
+  lindaProfiles = import ./linda-ollama-models.nix;
+  lindaBackends = builtins.mapAttrs
+    (_: p: {
+      url = "http://10.88.127.88:11434/v1";
+      modelType = "openai";
+      apiKey = "none";
+      models = [ p.tag ];
+      # Context contract (F-06): num_ctx in services/ollama.nix is the whole
+      # budget (prompt PLUS completion), so input = num_ctx − output.
+      maxInputTokens = p.numCtx - p.maxOutputTokens;
+      maxOutputTokens = p.maxOutputTokens;
+      timeout = p.timeout;
+      mode = "chat";
+      supportsFunctionCalling = p.supportsFunctionCalling;
+    })
+    lindaProfiles;
+in
+lindaBackends // {
   cluster-box-laguna-xs = {
     url = "http://10.88.127.211:11434/v1";
     modelType = "openai";

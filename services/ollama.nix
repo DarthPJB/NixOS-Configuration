@@ -2,6 +2,11 @@
 , pkgs_llm
 , ...
 }:
+let
+  # Tags and context geometry are shared with the LiteLLM catalogue
+  # (services/litellm-backends.nix) so routes and created tags cannot skew.
+  profiles = import ./linda-ollama-models.nix;
+in
 {
   services.ollama = {
     enable = true;
@@ -14,11 +19,7 @@
     # Selection rationale: documentation/linda-inference-on-demand.md (2026-12-13
     # bench). qwen4 = best long-context MoE on this CPU; ornith-1.5 = warm-tier
     # candidate (small ctx, D-02/D-11); inkling-2-mini = test candidate.
-    loadModels = [
-      "ornith-1.5:9b"
-      "qwen4:35b-a3b"
-      "inkling-2-mini"
-    ];
+    loadModels = lib.unique (map (p: p.base) (builtins.attrValues profiles));
 
     # Host limits only — not model policy. CPU cores are assigned per model
     # via num_thread in the Modelfiles below, not here.
@@ -30,34 +31,23 @@
     };
   };
 
-  # Per-model Modelfiles. num_thread is llama.cpp -t: the CPU core count handed
-  # to each model at load. Tuned per family, not per daemon.
-  # Warm tier: small context (D-02/D-11). 128k measured at 11.3 GB RSS (>10 GB
-  # warm budget) so default is kept small; raise only by explicit route/profile.
-  # num_ctx is the whole budget: the gateway advertises input + output = 32768.
-  environment.etc."ollama/modelfiles/linda-ornith15-9b-32k".text = ''
-    FROM ornith-1.5:9b
-    PARAMETER num_ctx 32768
-    PARAMETER num_thread 38
-  '';
+  # Per-profile Modelfiles. num_ctx is the whole budget (input + output);
+  # num_thread is llama.cpp -t, the CPU core count handed to each model at
+  # load. Warm tier stays small (D-02/D-11): ornith at 128k measured 11.3 GB
+  # RSS, over the 10 GB warm budget.
+  environment.etc = lib.mapAttrs'
+    (_: p: lib.nameValuePair "ollama/modelfiles/${p.tag}" {
+      text = ''
+        FROM ${p.base}
+        PARAMETER num_ctx ${toString p.numCtx}
+        PARAMETER num_thread ${toString p.numThread}
+      '';
+    })
+    profiles;
 
-  # Heavy agentic MoE: 128K context (D-10 agentic minimum). num_ctx is the
-  # whole budget: the gateway advertises input + output = 131072.
-  environment.etc."ollama/modelfiles/linda-qwen4-35b-a3b-128k".text = ''
-    FROM qwen4:35b-a3b
-    PARAMETER num_ctx 131072
-    PARAMETER num_thread 48
-  '';
-
-  # Test candidate (Thinking Machines Inkling 2 Mini, 26B/5.4B active MoE).
-  # num_ctx is the whole budget: the gateway advertises input + output = 131072.
-  environment.etc."ollama/modelfiles/linda-inkling2-mini-128k".text = ''
-    FROM inkling-2-mini
-    PARAMETER num_ctx 131072
-    PARAMETER num_thread 48
-  '';
-
-  # One-shot: materialise created tags after blobs exist.
+  # One-shot: materialise created tags after blobs exist. A missing base model
+  # does not abort the run — every profile is attempted, failures are named,
+  # and the unit exits non-zero only if something was left un-materialised.
   systemd.services.ollama-create-profiles = {
     description = "Materialise LINDA Ollama Modelfiles";
     after = [ "ollama.service" "ollama-model-loader.service" ];
@@ -66,12 +56,20 @@
     serviceConfig.Type = "oneshot";
     environment = { HOME = "/root"; };
     script = ''
-      set -euo pipefail
+      set -uo pipefail
       export OLLAMA_HOST="http://10.88.127.88:11434"
+      failed=0
       for f in /etc/ollama/modelfiles/*; do
         name="$(basename "$f")"
-        ${lib.getExe pkgs_llm.ollama-cpu} create "$name" -f "$f"
+        if ! ${lib.getExe pkgs_llm.ollama-cpu} create "$name" -f "$f"; then
+          echo "not materialised: $name (base model missing? pull it first)" >&2
+          failed=$((failed + 1))
+        fi
       done
+      if [ "$failed" -ne 0 ]; then
+        echo "$failed profile(s) could not be materialised" >&2
+        exit 1
+      fi
     '';
   };
 
