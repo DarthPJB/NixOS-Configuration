@@ -45,13 +45,15 @@ in
     })
     profiles;
 
-  # One-shot: materialise created tags after blobs exist. A missing base model
-  # does not abort the run — every profile is attempted, failures are named,
-  # and the unit exits non-zero only if something was left un-materialised.
+  # One-shot: materialise created tags for bases already on disk.
+  # It never triggers a pull: `ollama create` would otherwise download a
+  # missing base (and block the whole loop, starving later profiles), so a
+  # missing base is skipped and reported instead. Pulls stay with
+  # ollama-model-loader, which this unit no longer starts.
   systemd.services.ollama-create-profiles = {
     description = "Materialise LINDA Ollama Modelfiles";
-    after = [ "ollama.service" "ollama-model-loader.service" ];
-    wants = [ "ollama.service" "ollama-model-loader.service" ];
+    after = [ "ollama.service" ];
+    wants = [ "ollama.service" ];
     wantedBy = [ ];
     serviceConfig.Type = "oneshot";
     environment = { HOME = "/root"; };
@@ -61,8 +63,14 @@ in
       failed=0
       for f in /etc/ollama/modelfiles/*; do
         name="$(basename "$f")"
+        base="$(${lib.getExe' pkgs_llm.gnused "sed"} -n 's/^FROM //p' "$f")"
+        if ! ${lib.getExe pkgs_llm.ollama-cpu} show "$base" >/dev/null 2>&1; then
+          echo "skipped: $name (base $base not local; run ollama-model-loader first)" >&2
+          failed=$((failed + 1))
+          continue
+        fi
         if ! ${lib.getExe pkgs_llm.ollama-cpu} create "$name" -f "$f"; then
-          echo "not materialised: $name (base model missing? pull it first)" >&2
+          echo "not materialised: $name" >&2
           failed=$((failed + 1))
         fi
       done

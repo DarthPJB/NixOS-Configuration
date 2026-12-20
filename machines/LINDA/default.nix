@@ -507,6 +507,11 @@ in
     enable = true;
     user = "John88";
     home = "/home/pokej";
+    # LINDA runs its own 3x3 local-inference matrix, not the LLM-CORE fleet.
+    fleetFile = ./fleet.nix;
+    # No workflow seats for this fleet (the built-in flows reference the
+    # default fleet's roster and would fail validation).
+    flows = { };
     mcp.git = {
       enable = true;
       extraArgs = [ "--repository" "/home/pokej/NixOS-Configuration" ];
