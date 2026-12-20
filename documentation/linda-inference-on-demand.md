@@ -228,6 +228,7 @@ Prerequisite: D-05 retirement, then pulls (≈61 GB, against 19.5 GB free today)
 | 2026-12-13 | Created. Recorded measured baseline (F-01…F-09), decisions D-01…D-14, context geometry, and open decisions O-01…O-08. No configuration changed. |
 | 2026-12-13 | Pool availability anomaly recorded (F-10); unused legacy models pruned (F-11); three benchmark models pulled. |
 | 2026-12-13 | Version gate on `qwen4` found and root-caused (F-12); `nixpkgs_llm` advanced per-input to obtain ollama 0.40.21 (D-15, F-14, F-15); store permission wall recorded (F-13). No NixOS configuration changed, nothing deployed. |
+| 2026-12-20 | User ruling: keep the three LINDA models, shorten contexts. `qwen4:35b-a3b` 256K → 128K (tag `linda-qwen4-35b-a3b-128k`); gateway metadata rebalanced so `max_input + max_output = num_ctx` for every LINDA route (F-06 honest split: ornith 24576+8192, qwen4 122880+8192, inkling 122880+8192). `services/ollama.nix`, `services/litellm-backends.nix`; LINDA/pillar/alpha-three goldens validated. |
 
 ---
 

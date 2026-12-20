@@ -34,20 +34,23 @@
   # to each model at load. Tuned per family, not per daemon.
   # Warm tier: small context (D-02/D-11). 128k measured at 11.3 GB RSS (>10 GB
   # warm budget) so default is kept small; raise only by explicit route/profile.
+  # num_ctx is the whole budget: the gateway advertises input + output = 32768.
   environment.etc."ollama/modelfiles/linda-ornith15-9b-32k".text = ''
     FROM ornith-1.5:9b
     PARAMETER num_ctx 32768
     PARAMETER num_thread 38
   '';
 
-  # Heavy agentic MoE: 256K viable (measured 32.6 GB RSS @256K, 10.7 tok/s decode).
-  environment.etc."ollama/modelfiles/linda-qwen4-35b-a3b-256k".text = ''
+  # Heavy agentic MoE: 128K context (D-10 agentic minimum). num_ctx is the
+  # whole budget: the gateway advertises input + output = 131072.
+  environment.etc."ollama/modelfiles/linda-qwen4-35b-a3b-128k".text = ''
     FROM qwen4:35b-a3b
-    PARAMETER num_ctx 262144
+    PARAMETER num_ctx 131072
     PARAMETER num_thread 48
   '';
 
   # Test candidate (Thinking Machines Inkling 2 Mini, 26B/5.4B active MoE).
+  # num_ctx is the whole budget: the gateway advertises input + output = 131072.
   environment.etc."ollama/modelfiles/linda-inkling2-mini-128k".text = ''
     FROM inkling-2-mini
     PARAMETER num_ctx 131072

@@ -7,6 +7,9 @@
 {
   # LINDA Ollama — one backend per created tag.
   # Selection rationale: documentation/linda-inference-on-demand.md (2026-12-13).
+  # Context contract (F-06): maxInputTokens + maxOutputTokens must equal the
+  # tag's num_ctx in services/ollama.nix. Ollama's num_ctx is prompt PLUS
+  # completion, so advertising the full context as input oversubscribes it.
   linda-ornith15-9b = {
     url = "http://10.88.127.88:11434/v1";
     modelType = "openai";
@@ -22,8 +25,8 @@
     url = "http://10.88.127.88:11434/v1";
     modelType = "openai";
     apiKey = "none";
-    models = [ "linda-qwen4-35b-a3b-256k" ];
-    maxInputTokens = 262144;
+    models = [ "linda-qwen4-35b-a3b-128k" ];
+    maxInputTokens = 122880;
     maxOutputTokens = 8192;
     timeout = 3600;
     mode = "chat";
@@ -34,7 +37,7 @@
     modelType = "openai";
     apiKey = "none";
     models = [ "linda-inkling2-mini-128k" ];
-    maxInputTokens = 131072;
+    maxInputTokens = 122880;
     maxOutputTokens = 8192;
     timeout = 1200;
     mode = "chat";
