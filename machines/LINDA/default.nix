@@ -508,6 +508,8 @@ in
     user = "John88";
     home = "/home/pokej";
     # LINDA runs its own 3x3 local-inference matrix, not the LLM-CORE fleet.
+    # No theme: agent names stay reflex-qwen4 / reader-ornith / editor-inkling.
+    theme = null;
     fleetFile = ./fleet.nix;
     # No workflow seats for this fleet (the built-in flows reference the
     # default fleet's roster and would fail validation).

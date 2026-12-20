@@ -7,11 +7,9 @@
 # Model routes come from services/litellm-backends.nix (LINDA entries), which
 # shares its catalogue with services/ollama.nix.
 #
-# The shared star-trek theme names agents by role and fleet order:
-#   researchers (reflex/reader): Spock, Seven, Jadzia, Emony, Saru, Tuvok
-#   engineers   (editor):        Geordi, B'Elanna, Scotty
-# in the order reflex-qwen4, reader-qwen4, reflex-ornith, reader-ornith,
-# reflex-inkling, reader-inkling, editor-qwen4, editor-ornith, editor-inkling.
+# Theming is disabled for this fleet (services.opencode-fleet.theme = null),
+# so display names are the skeleton IDs: reflex-qwen4, reader-ornith,
+# editor-inkling, ...
 { generators, lib }:
 let
   inherit (generators) mkAgent;
@@ -30,7 +28,7 @@ let
   ops = [
     {
       id = "reflex";
-      role = "researcher";
+      role = "reflex";
       permission = { "*" = "deny"; read = "deny"; };
     }
     {

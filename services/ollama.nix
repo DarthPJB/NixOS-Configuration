@@ -6,6 +6,10 @@ let
   # Tags and context geometry are shared with the LiteLLM catalogue
   # (services/litellm-backends.nix) so routes and created tags cannot skew.
   profiles = import ./linda-ollama-models.nix;
+
+  # Hot models are pinned for the Ollama service lifetime; the rest are cold
+  # and expire after OLLAMA_KEEP_ALIVE (1h).
+  hotTags = map (p: p.tag) (builtins.filter (p: p.hot or false) (builtins.attrValues profiles));
 in
 {
   services.ollama = {
@@ -24,7 +28,10 @@ in
     # Host limits only — not model policy. CPU cores are assigned per model
     # via num_thread in the Modelfiles below, not here.
     environmentVariables = {
-      OLLAMA_MAX_LOADED_MODELS = "1";
+      # Two slots: keeps the hot model (ornith) resident while one cold model
+      # loads/runs (D-01/D-02). Memory headroom: ornith 32K ~10 GB plus
+      # qwen4 128K ~37 GB is well under the 85G high-water mark.
+      OLLAMA_MAX_LOADED_MODELS = "2";
       OLLAMA_NUM_PARALLEL = "1";
       OLLAMA_KEEP_ALIVE = "1h"; # Unload after 1 hour idle — fleetwide standard
       OLLAMA_LOAD_TIMEOUT = "20m"; # Allow large models to load without connection drop
@@ -81,8 +88,39 @@ in
     '';
   };
 
-  # Ollama daemon starts at boot (no model loaded by default — models are
-  # loaded on-demand via keep_alive or explicit request).
+  # Hot models are pinned with keep_alive = -1 for as long as the Ollama
+  # service runs; a pin does not prevent eviction under
+  # OLLAMA_MAX_LOADED_MODELS pressure (the scheduler ignores expiry).
+  systemd.services.ollama-hot-models = lib.mkIf (hotTags != [ ]) {
+    description = "Pin hot LINDA Ollama models in memory";
+    after = [ "ollama.service" ];
+    requires = [ "ollama.service" ];
+    partOf = [ "ollama.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    environment = { HOME = "/root"; };
+    script = ''
+      set -uo pipefail
+      host="http://10.88.127.88:11434"
+      failed=0
+      for tag in ${lib.concatStringsSep " " hotTags}; do
+        if ! ${lib.getExe pkgs_llm.curl} -sS --retry 30 --retry-connrefused --retry-delay 2 -m 600 \
+          -X POST "$host/api/generate" \
+          -H 'Content-Type: application/json' \
+          -d "{\"model\":\"$tag\",\"keep_alive\":-1}" >/dev/null; then
+          echo "could not pin $tag" >&2
+          failed=$((failed + 1))
+        fi
+      done
+      [ "$failed" -eq 0 ] || exit 1
+    '';
+  };
+
+  # Ollama daemon starts at boot; hot models are loaded by the unit above,
+  # cold models are loaded on-demand via keep_alive or explicit request.
   # Model-loader remains manual-start: operators explicitly pull models.
   systemd.services.ollama-model-loader.wantedBy = lib.mkForce [ ];
   systemd.services.ollama.serviceConfig = {

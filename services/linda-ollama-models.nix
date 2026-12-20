@@ -9,6 +9,10 @@
 #   numThread       llama.cpp -t: CPU cores handed to the model at load
 #   maxOutputTokens completion reserve advertised by the gateway
 #   timeout         per-deployment request timeout in seconds
+#   hot             keep pinned in memory while the Ollama service runs
+#                   (keep_alive = -1); everything else is a cold model with
+#                   the service's default keep_alive (1h), for night-shift or
+#                   single tasks.
 #
 # Several profiles may share one `base` with different `numCtx`: tags are
 # independent manifests over the same blobs, so short-context and
@@ -23,20 +27,21 @@
     maxOutputTokens = 8192;
     timeout = 300;
     supportsFunctionCalling = true;
+    hot = true;
   };
   linda-qwen4-35b = {
-    tag = "linda-qwen4-35b-a3b-128k";
+    tag = "linda-qwen4-35b-a3b-64k";
     base = "qwen4:35b-a3b";
-    numCtx = 131072;
+    numCtx = 65536;
     numThread = 48;
     maxOutputTokens = 8192;
     timeout = 3600;
     supportsFunctionCalling = true;
   };
   linda-inkling2-mini = {
-    tag = "linda-inkling2-mini-128k";
+    tag = "linda-inkling2-mini-64k";
     base = "inkling-2-mini";
-    numCtx = 131072;
+    numCtx = 65536;
     numThread = 48;
     maxOutputTokens = 8192;
     timeout = 1200;
