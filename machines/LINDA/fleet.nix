@@ -14,12 +14,18 @@
 let
   inherit (generators) mkAgent;
 
+  # Same catalogue as services/ollama.nix and services/litellm-backends.nix.
+  # Routes are always litellm/<backend>/<tag>, so a context retune renames the
+  # tag here too instead of leaving a dead route behind.
+  profiles = import ../../services/linda-ollama-models.nix;
+  mkRoute = backend: "litellm/${backend}/${profiles.${backend}.tag}";
+
   ship = "USS-LINDA";
 
   models = [
-    { id = "qwen4"; route = "litellm/linda-qwen4-35b/linda-qwen4-35b-a3b-128k"; }
-    { id = "ornith"; route = "litellm/linda-ornith15-9b/linda-ornith15-9b-32k"; }
-    { id = "inkling"; route = "litellm/linda-inkling2-mini/linda-inkling2-mini-128k"; }
+    { id = "qwen4"; route = mkRoute "linda-qwen4-35b"; }
+    { id = "ornith"; route = mkRoute "linda-ornith15-9b"; }
+    { id = "inkling"; route = mkRoute "linda-inkling2-mini"; }
   ];
 
   # The permission map is the whole tool policy: wildcard deny first, then
@@ -60,6 +66,8 @@ let
         model-lock = [ m.id ];
         inherit (o) role permission;
         inherit ship;
+        # Inline the running essentials instead of the 20 KB directives file.
+        minimal = true;
       })
       ops)
     models;

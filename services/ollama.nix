@@ -52,7 +52,8 @@ in
     })
     profiles;
 
-  # One-shot: materialise created tags for bases already on disk.
+  # Runs on every Ollama start: materialise created tags for bases already
+  # on disk (partOf ollama.service, so a daemon restart re-runs it).
   # It never triggers a pull: `ollama create` would otherwise download a
   # missing base (and block the whole loop, starving later profiles), so a
   # missing base is skipped and reported instead. Pulls stay with
@@ -60,13 +61,24 @@ in
   systemd.services.ollama-create-profiles = {
     description = "Materialise LINDA Ollama Modelfiles";
     after = [ "ollama.service" ];
-    wants = [ "ollama.service" ];
-    wantedBy = [ ];
+    requires = [ "ollama.service" ];
+    # Re-runs on every Ollama start/restart, and stops with the daemon.
+    partOf = [ "ollama.service" ];
+    wantedBy = [ "multi-user.target" ];
     serviceConfig.Type = "oneshot";
     environment = { HOME = "/root"; };
     script = ''
       set -uo pipefail
       export OLLAMA_HOST="http://10.88.127.88:11434"
+      tries=0
+      until ${lib.getExe pkgs_llm.curl} -sf -m 2 "$OLLAMA_HOST/api/version" >/dev/null; do
+        tries=$((tries + 1))
+        if [ "$tries" -ge 60 ]; then
+          echo "ollama did not become ready" >&2
+          exit 1
+        fi
+        ${lib.getExe' pkgs_llm.coreutils "sleep"} 1
+      done
       failed=0
       for f in /etc/ollama/modelfiles/*; do
         name="$(basename "$f")"
