@@ -36,11 +36,13 @@ let
       id = "reflex";
       role = "reflex";
       permission = { "*" = "deny"; read = "deny"; };
+      options = { reasoningEffort = "none"; };
     }
     {
       id = "reader";
       role = "researcher";
       permission = { "*" = "deny"; read = "allow"; grep = "allow"; glob = "allow"; };
+      options = { reasoningEffort = "none"; };
     }
     {
       id = "editor";
@@ -54,6 +56,8 @@ let
         grep = "allow";
         glob = "allow";
       };
+      # Testing baseline: no thinking on any operation.
+      options = { reasoningEffort = "none"; };
     }
   ];
 
@@ -64,7 +68,7 @@ let
         provider = "litellm";
         model = m.route;
         model-lock = [ m.id ];
-        inherit (o) role permission;
+        inherit (o) role permission options;
         inherit ship;
         # Inline the running essentials instead of the 20 KB directives file.
         minimal = true;
