@@ -56,13 +56,36 @@
     supportsFunctionCalling = true;
     numGpu = -1;
   };
+  # MoE hybrid-offload probes at 128K: sparse experts tolerate CPU placement,
+  # so these test how much partial GPU offload buys versus dense ornith.
+  linda-qwen4-35b = {
+    tag = "linda-qwen4-35b-a3b-128k";
+    base = "qwen4:35b-a3b";
+    numCtx = 131072;
+    numThread = 48;
+    maxOutputTokens = 8192;
+    timeout = 3600;
+    supportsFunctionCalling = true;
+    numGpu = -1;
+  };
+  linda-inkling2-mini = {
+    tag = "linda-inkling2-mini-128k";
+    base = "inkling-2-mini";
+    numCtx = 131072;
+    numThread = 48;
+    maxOutputTokens = 8192;
+    timeout = 1200;
+    supportsFunctionCalling = true;
+    numGpu = -1;
+  };
   # GPU-pinned probe: full offload required (33 = 32 blocks + output
   # layer). If VRAM is insufficient the scheduler fails the load instead of
-  # silently falling back to CPU. On demand (cold), 16K total context.
-  linda-ornith15-9b-gpu-16k = {
-    tag = "linda-ornith15-9b-gpu-16k";
+  # silently falling back to CPU. On demand (cold),  128K total context.
+  # KV cache is q8_0 fleet-wide (services/ollama.nix), so 128K KV is ~2 GiB.
+  linda-ornith15-9b-gpu-128k = {
+    tag = "linda-ornith15-9b-gpu-128k";
     base = "ornith-1.5:9b";
-    numCtx = 16384;
+    numCtx = 131072;
     numThread = 38;
     maxOutputTokens = 4096;
     timeout = 300;

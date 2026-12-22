@@ -36,6 +36,9 @@ in
       OLLAMA_NUM_PARALLEL = "1";
       OLLAMA_KEEP_ALIVE = "1h"; # Unload after 1 hour idle — fleetwide standard
       OLLAMA_LOAD_TIMEOUT = "20m"; # Allow large models to load without connection drop
+      # Daemon-wide KV quantisation (llama.cpp --cache-type-k/v). Halves KV
+      # for every model; required for 128K full-offload on the 12 GiB GPU.
+      OLLAMA_KV_CACHE_TYPE = "q8_0";
     };
   };
 
