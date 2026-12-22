@@ -5,6 +5,7 @@
 , lib
 , hostname
 , pkgs_llm
+, pkgsCuda
 , ...
 }:
 let
@@ -130,6 +131,11 @@ in
     nrBuildUsers = 30;
   };
   services.printing.enable = true;
+  # CUDA-capable Ollama (the nixpkgs module's supported surface - the old
+  # `acceleration` option was removed in favour of package variants). A CUDA
+  # build still serves CPU requests, so the hot model stays pinned to CPU via
+  # its Modelfile num_gpu 0.
+  services.ollama.package = lib.mkForce pkgsCuda.ollama-cuda;
   services.guix.enable = true;
   #programs.adb.enable = true;
   users.users.John88.extraGroups = [ "adbusers" ];

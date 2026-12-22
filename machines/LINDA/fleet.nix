@@ -1,15 +1,18 @@
 # LINDA local-inference fleet.
 #
-# One ship, a 3x3 matrix: { reflex, reader, editor } x { qwen4, ornith, inkling }.
-# The harness's built-in build/plan agents stay the orchestration surface; these
-# nine are subagents used for timing each model on each operation.
+# One ship: reflex and reader run against all four LINDA routes (ornith 64K
+# CPU hot, ornith 256K q4 cold, ornith 256K bf16 cold, ornith 16K GPU-pinned
+# cold); the editor (engineer) runs against the three large/GPU routes - the
+# 64K hot route is for short interactions only.
+# The harness's built-in build/plan agents stay the orchestration surface;
+# these eleven are subagents used for timing each model on each operation.
 #
 # Model routes come from services/litellm-backends.nix (LINDA entries), which
 # shares its catalogue with services/ollama.nix.
 #
 # Theming is disabled for this fleet (services.opencode-fleet.theme = null),
-# so display names are the skeleton IDs: reflex-qwen4, reader-ornith,
-# editor-inkling, ...
+# so display names are the skeleton IDs: reflex-ornith, reader-ornith256,
+# editor-ornith-bf16, ...
 { generators, lib }:
 let
   inherit (generators) mkAgent;
@@ -22,11 +25,15 @@ let
 
   ship = "USS-LINDA";
 
-  models = [
-    { id = "qwen4"; route = mkRoute "linda-qwen4-35b"; }
-    { id = "ornith"; route = mkRoute "linda-ornith15-9b"; }
-    { id = "inkling"; route = mkRoute "linda-inkling2-mini"; }
-  ];
+  # Agent-name labels: model key -> suffix used in the agent name.
+  modelLabels = { ornithBf16 = "ornith-bf16"; ornithGpu = "ornith-gpu"; };
+
+  models = {
+    ornith = "linda-ornith15-9b";
+    ornith256 = "linda-ornith15-9b-256k";
+    ornithBf16 = "linda-ornith9-bf16-256k";
+    ornithGpu = "linda-ornith15-9b-gpu-16k";
+  };
 
   # The permission map is the whole tool policy: wildcard deny first, then
   # explicit allows. Denying an MCP tool also drops its server's instruction
@@ -35,18 +42,24 @@ let
     {
       id = "reflex";
       role = "reflex";
+      models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" ];
       permission = { "*" = "deny"; read = "deny"; };
       options = { reasoningEffort = "none"; };
+      temperature = 0.2;
     }
     {
       id = "reader";
       role = "researcher";
+      models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" ];
       permission = { "*" = "deny"; read = "allow"; grep = "allow"; glob = "allow"; };
       options = { reasoningEffort = "none"; };
+      temperature = 0.3;
     }
     {
       id = "editor";
       role = "engineer";
+      models = [ "ornithBf16" "ornith256" "ornithGpu" ];
+      labels = { ornith256 = "ornith"; };
       permission = {
         "*" = "deny";
         bash = "allow";
@@ -58,23 +71,24 @@ let
       };
       # Testing baseline: no thinking on any operation.
       options = { reasoningEffort = "none"; };
+      temperature = 0.2;
     }
   ];
 
   agents = lib.concatMap
-    (m: map
-      (o: mkAgent {
-        name = "${o.id}-${m.id}";
+    (o: map
+      (modelId: mkAgent {
+        name = "${o.id}-${(modelLabels // (o.labels or { })).${modelId} or modelId}";
         provider = "litellm";
-        model = m.route;
-        model-lock = [ m.id ];
-        inherit (o) role permission options;
+        model = mkRoute models.${modelId};
+        model-lock = [ profiles.${models.${modelId}}.tag ];
+        inherit (o) role permission options temperature;
         inherit ship;
         # Inline the running essentials instead of the 20 KB directives file.
         minimal = true;
       })
-      ops)
-    models;
+      o.models)
+    ops;
 in
 {
   ships.linda = {

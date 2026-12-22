@@ -1,4 +1,5 @@
-{ lib
+{ config
+, lib
 , pkgs_llm
 , ...
 }:
@@ -40,14 +41,15 @@ in
 
   # Per-profile Modelfiles. num_ctx is the whole budget (input + output);
   # num_thread is llama.cpp -t, the CPU core count handed to each model at
-  # load. Warm tier stays small (D-02/D-11): ornith at 128k measured 11.3 GB
-  # RSS, over the 10 GB warm budget.
+  # load. Hot CPU tier (D-02/D-11): ornith at 64K - 128k measured 11.3 GB RSS,
+  # over the 10 GB warm budget; 64K is the largest tier kept resident.
   environment.etc = lib.mapAttrs'
     (_: p: lib.nameValuePair "ollama/modelfiles/${p.tag}" {
       text = ''
         FROM ${p.base}
         PARAMETER num_ctx ${toString p.numCtx}
         PARAMETER num_thread ${toString p.numThread}
+        PARAMETER num_gpu ${toString p.numGpu}
       '';
     })
     profiles;
@@ -83,12 +85,12 @@ in
       for f in /etc/ollama/modelfiles/*; do
         name="$(basename "$f")"
         base="$(${lib.getExe' pkgs_llm.gnused "sed"} -n 's/^FROM //p' "$f")"
-        if ! ${lib.getExe pkgs_llm.ollama-cpu} show "$base" >/dev/null 2>&1; then
+        if ! ${lib.getExe config.services.ollama.package} show "$base" >/dev/null 2>&1; then
           echo "skipped: $name (base $base not local; run ollama-model-loader first)" >&2
           failed=$((failed + 1))
           continue
         fi
-        if ! ${lib.getExe pkgs_llm.ollama-cpu} create "$name" -f "$f"; then
+        if ! ${lib.getExe config.services.ollama.package} create "$name" -f "$f"; then
           echo "not materialised: $name" >&2
           failed=$((failed + 1))
         fi

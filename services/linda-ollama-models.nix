@@ -7,6 +7,7 @@
 #   base            upstream model the tag is created FROM
 #   numCtx          total context budget = max input + max output
 #   numThread       llama.cpp -t: CPU cores handed to the model at load
+#   numGpu          llama.cpp GPU layers: 0 = CPU only, -1 = fit automatically
 #   maxOutputTokens completion reserve advertised by the gateway
 #   timeout         per-deployment request timeout in seconds
 #   hot             keep pinned in memory while the Ollama service runs
@@ -17,34 +18,55 @@
 # Several profiles may share one `base` with different `numCtx`: tags are
 # independent manifests over the same blobs, so short-context and
 # long-context variants of one model coexist and route separately.
-# Only one is resident at a time (OLLAMA_MAX_LOADED_MODELS = 1).
+# Two are resident at most (OLLAMA_MAX_LOADED_MODELS = 2).
 {
   linda-ornith15-9b = {
-    tag = "linda-ornith15-9b-32k";
+    tag = "linda-ornith15-9b-64k";
     base = "ornith-1.5:9b";
-    numCtx = 32768;
+    numCtx = 65536;
     numThread = 38;
     maxOutputTokens = 8192;
     timeout = 300;
     supportsFunctionCalling = true;
     hot = true;
+    numGpu = 0;
   };
-  linda-qwen4-35b = {
-    tag = "linda-qwen4-35b-a3b-64k";
-    base = "qwen4:35b-a3b";
-    numCtx = 65536;
-    numThread = 48;
+  # Full native context (qwen35.context_length = 262144). Cold: ~15-25 GB
+  # resident and tens of minutes of CPU prefill at long prompts.
+  linda-ornith15-9b-256k = {
+    tag = "linda-ornith15-9b-256k";
+    base = "ornith-1.5:9b";
+    numCtx = 262144;
+    numThread = 38;
     maxOutputTokens = 8192;
-    timeout = 3600;
+    timeout = 7200;
     supportsFunctionCalling = true;
+    numGpu = -1;
   };
-  linda-inkling2-mini = {
-    tag = "linda-inkling2-mini-64k";
-    base = "inkling-2-mini";
-    numCtx = 65536;
-    numThread = 48;
+  # 16-bit comparison profile: the older `ornith` family publishes a bf16 9B
+  # (18 GB). Same 256K geometry so speed is comparable with the q4 256K tag.
+  # Text-only (no vision projector), unlike ornith-1.5.
+  linda-ornith9-bf16-256k = {
+    tag = "linda-ornith9-bf16-256k";
+    base = "ornith:9b-bf16";
+    numCtx = 262144;
+    numThread = 38;
     maxOutputTokens = 8192;
-    timeout = 1200;
+    timeout = 7200;
     supportsFunctionCalling = true;
+    numGpu = -1;
+  };
+  # GPU-pinned probe: full offload required (33 = 32 blocks + output
+  # layer). If VRAM is insufficient the scheduler fails the load instead of
+  # silently falling back to CPU. On demand (cold), 16K total context.
+  linda-ornith15-9b-gpu-16k = {
+    tag = "linda-ornith15-9b-gpu-16k";
+    base = "ornith-1.5:9b";
+    numCtx = 16384;
+    numThread = 38;
+    maxOutputTokens = 4096;
+    timeout = 300;
+    supportsFunctionCalling = true;
+    numGpu = 33;
   };
 }
