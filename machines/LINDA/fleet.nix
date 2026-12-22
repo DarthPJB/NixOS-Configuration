@@ -1,7 +1,7 @@
 # LINDA local-inference fleet.
 #
 # One ship: reflex and reader run against all six LINDA routes (ornith 64K
-# CPU hot, ornith 256K q4, ornith 256K bf16, ornith 128K GPU-pinned, qwen4
+# CPU hot (byte-different clone), ornith 256K q4, ornith 256K bf16, ornith 128K GPU-pinned, qwen4
 # 128K and inkling 128K for MoE hybrid-offload comparison); the editor runs
 # against the five large/GPU routes - the 64K hot route is for short
 # interactions only.
@@ -27,16 +27,31 @@ let
   ship = "USS-LINDA";
 
   # Agent-name labels: model key -> suffix used in the agent name.
-  modelLabels = { ornithBf16 = "ornith-bf16"; ornithGpu = "ornith-gpu"; };
-
-  models = {
-    ornith = "linda-ornith15-9b";
-    ornith256 = "linda-ornith15-9b-256k";
-    ornithBf16 = "linda-ornith9-bf16-256k";
-    ornithGpu = "linda-ornith15-9b-gpu-128k";
-    qwen4 = "linda-qwen4-35b";
-    inkling = "linda-inkling2-mini";
+  modelLabels = {
+    ornithBf16 = "ornith-bf16";
+    ornithGpu = "ornith-gpu";
+    nvidiaQwen4 = "nvidia-qwen4";
   };
+
+  # LINDA routes derive from the shared catalogue; cloud models carry an
+  # explicit provider/model and lock.
+  models = {
+    ornith = { backend = "linda-ornith15-9b-clone-64k"; };
+    ornith256 = { backend = "linda-ornith15-9b-256k"; };
+    ornithBf16 = { backend = "linda-ornith9-bf16-256k"; };
+    ornithGpu = { backend = "linda-ornith15-9b-gpu-128k"; };
+    qwen4 = { backend = "linda-qwen4-35b"; };
+    inkling = { backend = "linda-inkling2-mini"; };
+    nvidiaQwen4 = {
+      provider = "nvidia";
+      model = "nvidia/qwen/qwen4-35b-a3b";
+      lock = [ "qwen4-35b-a3b" ];
+    };
+  };
+
+  modelOf = m: m.model or (mkRoute m.backend);
+  lockOf = m: m.lock or [ profiles.${m.backend}.tag ];
+
 
   # Short per-agent system prompt: it replaces the harness base prompt, so it
   # must carry everything the agent needs.
@@ -59,7 +74,6 @@ let
       models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" "qwen4" "inkling" ];
       permission = { "*" = "deny"; read = "deny"; };
       options = { reasoningEffort = "none"; };
-      temperature = 0.2;
     }
     {
       id = "reader";
@@ -68,13 +82,12 @@ let
       models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" "qwen4" "inkling" ];
       permission = { "*" = "deny"; read = "allow"; grep = "allow"; glob = "allow"; };
       options = { reasoningEffort = "none"; };
-      temperature = 0.3;
     }
     {
       id = "editor";
       role = "engineer";
       brief = "You may read, search, edit, write and run shell commands. Read a file before changing it, keep changes minimal, verify them, and report what changed.";
-      models = [ "ornithBf16" "ornith256" "ornithGpu" "qwen4" "inkling" ];
+      models = [ "ornithBf16" "ornith256" "ornithGpu" "qwen4" "inkling" "nvidiaQwen4" ];
       labels = { ornith256 = "ornith"; };
       permission = {
         "*" = "deny";
@@ -87,7 +100,6 @@ let
       };
       # Testing baseline: no thinking on any operation.
       options = { reasoningEffort = "none"; };
-      temperature = 0.2;
     }
   ];
 
@@ -95,14 +107,15 @@ let
     (o: map
       (modelId:
         let
+          m = models.${modelId};
           name = "${o.id}-${(modelLabels // (o.labels or { })).${modelId} or modelId}";
         in
         mkAgent {
           inherit name;
-          provider = "litellm";
-          model = mkRoute models.${modelId};
-          model-lock = [ profiles.${models.${modelId}}.tag ];
-          inherit (o) role permission options temperature;
+          provider = m.provider or "litellm";
+          model = modelOf m;
+          model-lock = lockOf m;
+          inherit (o) role permission options;
           prompt = mkPrompt o name;
           inherit ship;
           # Inline the running essentials instead of the 20 KB directives file.

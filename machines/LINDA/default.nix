@@ -564,6 +564,11 @@ in
       enable = true;
       apiKeyFile = config.secrix.system.secrets.litellm-master.decrypted.path;
     };
+    providers.nvidia = {
+      enable = true;
+      # Credential lives in opencode's auth store (/var/lib/opencode/auth.json).
+      authStore = true;
+    };
     # Goal is configured for both OpenCode generations by separate Nix-built
     # server configs. Preserve the existing V2 CLI preferences when the goal
     # plugin is added to cli.json.

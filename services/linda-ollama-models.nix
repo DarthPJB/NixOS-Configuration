@@ -10,6 +10,7 @@
 #   numGpu          llama.cpp GPU layers: 0 = CPU only, -1 = fit automatically
 #   maxOutputTokens completion reserve advertised by the gateway
 #   timeout         per-deployment request timeout in seconds
+#   sampling        llama.cpp sampling parameters (Modelfile PARAMETER)
 #   hot             keep pinned in memory while the Ollama service runs
 #                   (keep_alive = -1); everything else is a cold model with
 #                   the service's default keep_alive (1h), for night-shift or
@@ -21,8 +22,25 @@
 # Two are resident at most (OLLAMA_MAX_LOADED_MODELS = 2).
 {
   linda-ornith15-9b = {
-    tag = "linda-ornith15-9b-64k";
+    tag = "linda-ornith15-9b-cpu-64k";
     base = "ornith-1.5:9b";
+    numCtx = 65536;
+    numThread = 38;
+    maxOutputTokens = 8192;
+    timeout = 300;
+    supportsFunctionCalling = true;
+    numGpu = 0;
+    sampling = { temperature = 1.0; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 1.5; repeatPenalty = 1.0; };
+  };
+  # Byte-different clone of the same ornith-1.5 GGUF (manifest is copied with
+  # the model layer's digest swapped for a marker-appended copy). Identical
+  # weights, separate blob, so it can stay resident while the original owns
+  # the GPU/hybrid lane. `clone = true`: imported by ollama-clone-profiles,
+  # not by the Modelfile loop.
+  linda-ornith15-9b-clone-64k = {
+    tag = "linda-ornith15-9b-clone-64k";
+    base = "ornith-1.5:9b";
+    clone = true;
     numCtx = 65536;
     numThread = 38;
     maxOutputTokens = 8192;
@@ -30,6 +48,7 @@
     supportsFunctionCalling = true;
     hot = true;
     numGpu = 0;
+    sampling = { temperature = 1.0; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 1.5; repeatPenalty = 1.0; };
   };
   # Full native context (qwen35.context_length = 262144). Cold: ~15-25 GB
   # resident and tens of minutes of CPU prefill at long prompts.
@@ -42,6 +61,7 @@
     timeout = 7200;
     supportsFunctionCalling = true;
     numGpu = -1;
+    sampling = { temperature = 1.0; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 1.5; repeatPenalty = 1.0; };
   };
   # 16-bit comparison profile: the older `ornith` family publishes a bf16 9B
   # (18 GB). Same 256K geometry so speed is comparable with the q4 256K tag.
@@ -55,6 +75,7 @@
     timeout = 7200;
     supportsFunctionCalling = true;
     numGpu = -1;
+    sampling = { temperature = 1.0; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 1.5; repeatPenalty = 1.0; };
   };
   # MoE hybrid-offload probes at 128K: sparse experts tolerate CPU placement,
   # so these test how much partial GPU offload buys versus dense ornith.
@@ -91,5 +112,6 @@
     timeout = 300;
     supportsFunctionCalling = true;
     numGpu = 33;
+    sampling = { temperature = 0.6; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 0.0; repeatPenalty = 1.0; };
   };
 }
