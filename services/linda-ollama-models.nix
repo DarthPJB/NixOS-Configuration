@@ -17,28 +17,20 @@
 #                   single tasks.
 #
 # Several profiles may share one `base` with different `numCtx`: tags are
-# independent manifests over the same blobs, so short-context and
-# long-context variants of one model coexist and route separately.
+# independent manifests over the same blobs and route separately, but Ollama
+# keys runners by the weights blob, so two tags over the same GGUF can never be
+# resident together - a request for one evicts the other. A `clone = true`
+# profile is the exception: it has a byte-different copy of the weights, so it
+# can stay resident alongside the original.
 # Two are resident at most (OLLAMA_MAX_LOADED_MODELS = 2).
 {
-  linda-ornith15-9b = {
+  # CPU lane (hot): a byte-different clone of the ornith-1.5 GGUF (manifest
+  # copied with the model layer's digest swapped for a marker-appended copy).
+  # Identical weights, separate blob, so it stays resident while the same
+  # weights own the GPU/hybrid lane. `clone = true`: imported by
+  # ollama-clone-profiles, not by the Modelfile loop.
+  linda-ornith15-9b-cpu-64k = {
     tag = "linda-ornith15-9b-cpu-64k";
-    base = "ornith-1.5:9b";
-    numCtx = 65536;
-    numThread = 38;
-    maxOutputTokens = 8192;
-    timeout = 300;
-    supportsFunctionCalling = true;
-    numGpu = 0;
-    sampling = { temperature = 1.0; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 1.5; repeatPenalty = 1.0; };
-  };
-  # Byte-different clone of the same ornith-1.5 GGUF (manifest is copied with
-  # the model layer's digest swapped for a marker-appended copy). Identical
-  # weights, separate blob, so it can stay resident while the original owns
-  # the GPU/hybrid lane. `clone = true`: imported by ollama-clone-profiles,
-  # not by the Modelfile loop.
-  linda-ornith15-9b-clone-64k = {
-    tag = "linda-ornith15-9b-clone-64k";
     base = "ornith-1.5:9b";
     clone = true;
     numCtx = 65536;

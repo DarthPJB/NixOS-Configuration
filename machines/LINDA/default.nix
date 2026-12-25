@@ -127,6 +127,8 @@ in
       download-buffer-size = 524288000;
       max-jobs = 30;
       cores = 0;
+      extra-experimental-features = [ "nix-command" "flakes" "wasm-builtin" ];
+      allow-import-from-derivation = true;
     };
     nrBuildUsers = 30;
   };

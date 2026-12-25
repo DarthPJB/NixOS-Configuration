@@ -178,13 +178,16 @@ in
           in
           ''
             clone="$manifests/${c.name}/${c.tag}"
-            if [ ! -e "$clone" ]; then
-              base="$manifests/${b.name}/${b.tag}"
-              if [ ! -e "$base" ]; then
-                echo "skipped: ${p.tag} (base ${p.base} not local)" >&2
-                failed=$((failed + 1))
-              else
-                digest=$($jq -r '.layers[] | select(.mediaType == "application/vnd.ollama.image.model") | .digest' "$base")
+            base="$manifests/${b.name}/${b.tag}"
+            if [ ! -e "$base" ]; then
+              echo "skipped: ${p.tag} (base ${p.base} not local)" >&2
+              failed=$((failed + 1))
+            else
+              digest=$($jq -r '.layers[] | select(.mediaType == "application/vnd.ollama.image.model") | .digest' "$base")
+              cur=$($jq -r '.layers[] | select(.mediaType == "application/vnd.ollama.image.model") | .digest' "$clone" 2>/dev/null || true)
+              # Rebuild when the tag is absent OR still points at the base
+              # weights (a plain `ollama create` manifest, not our marker clone).
+              if [ ! -e "$clone" ] || [ "$cur" = "$digest" ]; then
                 src="$blobs/''${digest/sha256:/sha256-}"
                 tmp="$blobs/.clone-${c.name}-$$"
                 $cp "$src" "$tmp"

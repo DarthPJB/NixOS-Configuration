@@ -36,7 +36,7 @@ let
   # LINDA routes derive from the shared catalogue; cloud models carry an
   # explicit provider/model and lock.
   models = {
-    ornith = { backend = "linda-ornith15-9b-clone-64k"; };
+    ornith = { backend = "linda-ornith15-9b-cpu-64k"; };
     ornith256 = { backend = "linda-ornith15-9b-256k"; };
     ornithBf16 = { backend = "linda-ornith9-bf16-256k"; };
     ornithGpu = { backend = "linda-ornith15-9b-gpu-128k"; };
