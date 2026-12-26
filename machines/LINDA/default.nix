@@ -4,18 +4,21 @@
 , self
 , lib
 , hostname
-, LLM-CORE
 , pkgs_llm
+, pkgsCuda
 , ...
 }:
 let
-  opencode-v1 = LLM-CORE.inputs.opencode-flake.packages.x86_64-linux.opencode;
+  # The fleet V1 wrapper installed by services.opencode-fleet (LLM-CORE):
+  # exports the /var/lib/opencode + /etc/opencode path contract so the web
+  # service shares history and settings with the CLI.
+  opencode-v1 = "${config.system.path}/bin/opencode";
 
   opencode-web-launcher = pkgs.writeShellApplication {
     name = "opencode-web-launcher";
-    runtimeInputs = [ opencode-v1 pkgs.librewolf pkgs.curl ];
+    runtimeInputs = [ pkgs.librewolf pkgs.curl ];
     text = ''
-      ${lib.getExe opencode-v1} web --port 4108 &
+      ${opencode-v1} web --port 4108 &
       ${lib.getExe pkgs.curl} --silent --fail --connect-timeout 2 --retry 30 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:4108/
       exec ${lib.getExe pkgs.librewolf} http://127.0.0.1:4108
     '';
@@ -124,10 +127,17 @@ in
       download-buffer-size = 524288000;
       max-jobs = 30;
       cores = 0;
+      extra-experimental-features = [ "nix-command" "flakes" "wasm-builtin" ];
+      allow-import-from-derivation = true;
     };
     nrBuildUsers = 30;
   };
   services.printing.enable = true;
+  # CUDA-capable Ollama (the nixpkgs module's supported surface - the old
+  # `acceleration` option was removed in favour of package variants). A CUDA
+  # build still serves CPU requests, so the hot model stays pinned to CPU via
+  # its Modelfile num_gpu 0.
+  services.ollama.package = lib.mkForce pkgsCuda.ollama-cuda;
   services.guix.enable = true;
   #programs.adb.enable = true;
   users.users.John88.extraGroups = [ "adbusers" ];
@@ -432,8 +442,25 @@ in
       mode = "0440";
     };
   };
+  secrix.system.secrets.nvidia-ai-token = {
+    encrypted.file = "${self}/secrets/nvidia-ai-token";
+    decrypted = {
+      user = "John88";
+      group = "users";
+      mode = "0440";
+    };
+  };
+  secrix.system.secrets.anthropic-ai-token = {
+    encrypted.file = "${self}/secrets/anthropic-ai-token";
+    decrypted = {
+      user = "John88";
+      group = "users";
+      mode = "0440";
+    };
+  };
+
   secrix.system.secrets.gitlab-PAT-token = {
-    encrypted.file = "${self}/secrets/gitlab-PAT-token";
+    encrypted.file = "${self}/secrets/gitlab-god-token";
     decrypted = {
       user = "John88";
       group = "users";
@@ -481,11 +508,39 @@ in
     };
   };
 
+  # # operation runner registration token. Service-scoped so it exists only
+  # # while the runner unit is up; the unit reads it via LoadCredential.
+  # secrix.services.linda.secrets.LINDA-runner-token = {
+  #   encrypted.file = "${self}/secrets/LINDA-runner-token";
+  #   decrypted = {
+  #     user = "linda";
+  #     group = "linda";
+  #     mode = "0400";
+  #   };
+  # };
+  #
+  # # operation runner instance. Service-scoped so it exists only while the
+  # # runner unit is up; the unit reads the token via LoadCredential.
+  # services.theRunner.instances.linda = {
+  #   serverUrl = "wss://operation.staging.platonic.systems";
+  #   serverPublicKey = "da4c7a63a4a6bdfcdf7225ea81797070a4053bc17f759f89eac92eedd80f96d3";
+  #   groupName = "darthpjb";
+  #   runnerName = "LINDA";
+  #   groupIdFile = config.secrix.services.linda.secrets.LINDA-runner-token.decrypted.path;
+  # };
+
   # OpenCode fleet configuration — full fleet with MCP servers
   services.opencode-fleet = {
     enable = true;
     user = "John88";
     home = "/home/pokej";
+    # LINDA runs its own 3x3 local-inference matrix, not the LLM-CORE fleet.
+    # No theme: agent names stay reflex-qwen4 / reader-ornith / editor-inkling.
+    theme = null;
+    fleetFile = ./fleet.nix;
+    # No workflow seats for this fleet (the built-in flows reference the
+    # default fleet's roster and would fail validation).
+    flows = { };
     mcp.git = {
       enable = true;
       extraArgs = [ "--repository" "/home/pokej/NixOS-Configuration" ];
@@ -494,22 +549,22 @@ in
       enable = true;
       paths = [ "/home/pokej" "/speed-storage" "/nix/store" "/home/pokej/NixOS-Configuration" ];
     };
-    mcp.time.enable = true;
-    mcp.sqlite.enable = true;
-    mcp.playwright.enable = true;
+    mcp.time.enable = false;
+    mcp.sqlite.enable = false;
+    mcp.playwright.enable = false;
     mcp.github = {
-      enable = true;
+      enable = false;
       tokenFile = config.secrix.system.secrets.github-PAT-token.decrypted.path;
     };
     mcp.gitlab = {
-      enable = true;
+      enable = false;
       tokenFile = config.secrix.system.secrets.gitlab-PAT-token.decrypted.path;
     };
     mcp.prometheus = {
-      enable = true;
+      enable = false;
       prometheusUrl = "http://10.88.127.3:8080";
     };
-    mcp.nix-mcp.enable = true;
+    mcp.nix-mcp.enable = false;
     providers.openrouter = {
       enable = true;
       apiKeyFile = config.secrix.system.secrets.openrouter-master-token.decrypted.path;
@@ -530,6 +585,15 @@ in
       enable = true;
       apiKeyFile = config.secrix.system.secrets.litellm-master.decrypted.path;
     };
+    providers.nvidia = {
+      enable = true;
+      apiKeyFile = config.secrix.system.secrets.nvidia-ai-token.decrypted.path;
+    };
+#  LLM-CORE must be updated to support generic provider names  
+  #  providers.anthropic = {
+  #    enable = true;
+  #    apiKeyFile = config.secrix.system.secrets.anthropic-ai-token.decrypted.path; 
+  #  };
     # Goal is configured for both OpenCode generations by separate Nix-built
     # server configs. Preserve the existing V2 CLI preferences when the goal
     # plugin is added to cli.json.

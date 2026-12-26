@@ -1,3 +1,6 @@
+# D-21: display-1 is display/console-only; it is not an aarch64 builder.
+# Packages are added with nix-shell/nix-env via public caches until arm-builder
+# is restored. This configuration is frozen as the last working display image.
 { pkgs
 , config
 , lib
@@ -5,6 +8,51 @@
 , hostname
 , ...
 }:
+let
+  # Two vertically tiled windows: LibreWolf/Grafana above VLC.
+  # The display dashboard is the generated "Fleet Overview (display)".
+  grafanaDashboardUid = "fleet-cpu-disk-light";
+  grafanaDashboardSlug = "fleet-overview-display";
+  grafanaUrl = "https://grafana.johnbargman.net/d/${grafanaDashboardUid}/${grafanaDashboardSlug}?kiosk&refresh=30s";
+
+  # Prefetched video collection. Keep the store-path context without using
+  # builtins.storePath (which is impure): Nix will treat video-mix as a store
+  # dependency and include it in the closure. VLC receives the directory
+  # directly and ignores the non-media .sh helper.
+  videoPath = builtins.appendContext
+    "/nix/store/6vwr7r6ia9l504j51psgapji79k3q0k3-video-mix"
+    {
+      "/nix/store/6vwr7r6ia9l504j51psgapji79k3q0k3-video-mix" = {
+        path = true;
+      };
+    };
+
+  # One supervised stack: start Grafana, wait for its window, make the next
+  # split vertical, then open VLC underneath it.
+  displayStack = pkgs.writeShellApplication {
+    name = "display-1-grafana-vlc-stack";
+    runtimeInputs = [ pkgs.coreutils pkgs.gnugrep pkgs.i3 pkgs.vlc ];
+    text = ''
+      ${lib.getExe pkgs.librewolf} --new-window "${grafanaUrl}" &
+      browser_pid=$!
+
+      for _ in $(${lib.getExe' pkgs.coreutils "seq"} 1 60); do
+        if ${lib.getExe' pkgs.i3 "i3-msg"} -t get_tree 2>/dev/null \
+          | ${lib.getExe pkgs.gnugrep} -qi librewolf; then
+          ${lib.getExe' pkgs.i3 "i3-msg"} split v
+          ${lib.getExe pkgs.vlc} "${videoPath}" &
+          vlc_pid=$!
+          wait "$browser_pid" "$vlc_pid"
+          exit 0
+        fi
+        ${lib.getExe' pkgs.coreutils "sleep"} 1
+      done
+
+      echo "LibreWolf window did not appear" >&2
+      exit 1
+    '';
+  };
+in
 {
   imports = [
     ../../modifier_imports/zram.nix
@@ -22,18 +70,29 @@
   };
   sdImage.compressImage = false;
   enableWgTopology.enable = true;
-  systemd.user.services.browser = {
+
+  # Unattended display behaviour for the Grafana window.
+  programs.firefox.preferences = {
+    "browser.sessionstore.resume_from_crash" = false;
+    "browser.tabs.warnOnClose" = false;
+    "browser.shell.checkDefaultBrowser" = false;
+  };
+
+  # Exactly two windows, stacked vertically by i3: Grafana + VLC.
+  systemd.user.services.display-1-stack = {
     enable = true;
-    description = "browser-autostart";
+    description = "Display stack: LibreWolf Grafana + VLC";
     wantedBy = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
     serviceConfig = {
+      Type = "simple";
       Restart = "always";
-      ExecStart = ''
-        ${lib.getExe pkgs.chromium}
-      '';
+      RestartSec = 5;
+      ExecStart = "${displayStack}/bin/display-1-grafana-vlc-stack";
       PassEnvironment = "DISPLAY XAUTHORITY";
     };
   };
+  # Keep a terminal available manually, but do not autostart a third window.
   systemd.user.services.terminal =
     let
       config_file = pkgs.writeText "theme.toml" ''
@@ -65,9 +124,9 @@
       '';
     in
     {
-      enable = true;
-      description = "terminal-autostart";
-      wantedBy = [ "graphical-session.target" ];
+      enable = false;
+      description = "terminal (manual; disabled for two-window layout)";
+      wantedBy = lib.mkForce [ ];
       serviceConfig = {
         Restart = "always";
         ExecStart = ''

@@ -111,9 +111,18 @@ let
   # deliberately excluded — they are not deployed and not scraped.
   activeHosts = attrNames self.nixosConfigurations;
 
+  # nixpkgs keeps `services.prometheus.exporters.unifi-poller` as a hidden
+  # alias of `unpoller` (mkRenamedOptionModule); forcing it emits
+  # "Obsolete option `unifi-poller' is used" on every read. No host uses the
+  # legacy name, so drop it before probing — discovery only cares about
+  # current-name exporters.
+  legacyExporterAliases = [ "unifi-poller" ];
+
   enabledOf = host:
     let
-      ex = self.nixosConfigurations.${host}.config.services.prometheus.exporters;
+      ex = builtins.removeAttrs
+        self.nixosConfigurations.${host}.config.services.prometheus.exporters
+        legacyExporterAliases;
       probed = genAttrs (attrNames ex) (n: probeOne ex.${n});
     in
     filterAttrs (_: v: v != null) probed;

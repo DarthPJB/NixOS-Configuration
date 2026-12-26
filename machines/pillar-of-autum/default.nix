@@ -33,9 +33,109 @@
     ../../environments/i3wm_darthpjb.nix
     # Ollama inference service (CPU-only + Vulkan iGPU, WireGuard-bound).
     ./ollama.nix
+    # Fleet telemetry exporters (node + smartctl on wireg0).
+    ../../environments/metrics.nix
+    # Fold-down control plane: monitoring, LiteLLM gateway, Open-WebUI.
+    (import ../../services/prometheus.nix {
+      fqdn = "johnbargman.net";
+      listen-addr = "10.88.127.110";
+      grafana-listen-addr = "10.88.127.110";
+      retention-time = "90d";
+      retention-size = "50GB";
+      firewall-interface = "wireg0";
+      litellm-target = "127.0.0.1:4000";
+      litellm-hostname = "pillar-of-autum";
+    })
+    ../../services/litellm.nix
+    ../../services/ollama-ui.nix
+    (import ../../services/acme_server.nix {
+      fqdn = "johnbargman.net";
+      secretName = "dns01-porkbun";
+      secretFile = ../../secrets/porkbun-dns01-envfile;
+      extraDomainNames = [ "*.johnbargman.net" ];
+    })
+    # LiteLLM's database before the Gate 2 dump/restore.
+    (import ../../server_services/postgres.nix {
+      dataDirRoot = "/var/lib/postgresql";
+      firewall-interface = "wireg0";
+    })
   ];
 
   enableWgTopology.enable = true;
+
+  # ── Fold-down control plane ──────────────────────────────────
+  # pillar becomes the LiteLLM gateway and the local monitoring host while
+  # alpha-three stays running as the rollback target until Gate 2.
+  security.acme.defaults.email = "commander@johnbargman.net";
+
+  services.litellm = {
+    port = 4000;
+    environmentFileSecret = ../../secrets/litellm-env;
+    callbacks = [ "prometheus" ];
+    requestTimeout = 28800;
+    # Ollama binds the WG address only (not loopback), so the gateway reaches
+    # the co-located backend on 10.88.127.110.
+    backends = import ../../services/litellm-backends.nix {
+      pillarUrl = "http://10.88.127.110:11434/v1";
+    };
+  };
+
+  # Keep the gateway and UI timeouts aligned with alpha-three while the
+  # topology-generated vhosts settle in.
+  services.nginx.virtualHosts."agentic-gateway.johnbargman.net".locations."/".extraConfig = ''
+    proxy_read_timeout 1200s;
+    proxy_connect_timeout 10s;
+    proxy_send_timeout 1200s;
+    proxy_socket_keepalive on;
+  '';
+  services.nginx.virtualHosts."ollama.johnbargman.net".locations."/".extraConfig = ''
+    proxy_read_timeout 1200s;
+    proxy_connect_timeout 10s;
+    proxy_send_timeout 1200s;
+    proxy_socket_keepalive on;
+  '';
+  # Metrics are scrape-only on loopback; never expose them through nginx.
+  services.nginx.virtualHosts."agentic-gateway.johnbargman.net".locations."/metrics" = {
+    return = "404";
+  };
+
+  secrix.system.secrets.litellm-master = {
+    encrypted.file = ../../secrets/litellm-master;
+    decrypted = {
+      user = "John88";
+      group = "users";
+      mode = "0440";
+    };
+  };
+  secrix.system.secrets.open-webui-env = {
+    encrypted.file = ../../secrets/litellm-openai-env;
+    decrypted = {
+      user = "John88";
+      group = "users";
+      mode = "0440";
+    };
+  };
+
+  # # operation env-host registration token. Service-scoped so it exists only
+  # # while the env-host unit is up; the unit reads it via LoadCredential.
+  # secrix.services.pillar-of-autum.secrets.pillar-of-autum-env-host-token = {
+  #   encrypted.file = ../../secrets/pillar-of-autum-env-host-token;
+  #   decrypted = {
+  #     user = "pillar-of-autum";
+  #     group = "pillar-of-autum";
+  #     mode = "0400";
+  #   };
+  # };
+  #
+  # # operation env-host instance. Service-scoped so it exists only while the
+  # # env-host unit is up; the unit reads the token via LoadCredential.
+  # services.theEnvHost.instances.pillar-of-autum = {
+  #   serverUrl = "wss://operation.staging.platonic.systems";
+  #   serverPublicKey = "da4c7a63a4a6bdfcdf7225ea81797070a4053bc17f759f89eac92eedd80f96d3";
+  #   groupName = "darthpjb";
+  #   envHostName = "pillar-of-autum";
+  #   groupIdFile = config.secrix.services.pillar-of-autum.secrets.pillar-of-autum-env-host-token.decrypted.path;
+  # };
 
   # ── Headed system (librex11 / XLibre X11) ─────────────────────
   # The X server itself is overlaid to xlibre-xserver by

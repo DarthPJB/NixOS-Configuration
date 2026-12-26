@@ -21,12 +21,14 @@
       url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
       inputs.nix.follows = "nix-src";
     };
+    # operation = { url = "git+ssh://git@operation.staging.platonic.systems:2222/dog_food/operation-studio.git"; };
     disko = { url = "https://flakehub.com/f/nix-community/disko/1"; inputs.nixpkgs.follows = "nixpkgs_stable"; };
     secrix.url = "github:Platonic-Systems/secrix";
     nixinate = { url = "github:Bargman-Tech/nixinate"; inputs.nixpkgs.follows = "nixpkgs_stable"; };
     nixpkgs_stable.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
     nixpkgs_unstable.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0";
     nixpkgs_llm.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    llm-flake.url = "github:numtide/llm-agents.nix";
     parsecgaming.url = "github:DarthPJB/parsec-gaming-nix";
     nixos-hardware.url = "github:nixos/nixos-hardware";
     hype-train-claw.url = "github:marijanp/zeroclaw";
@@ -38,30 +40,20 @@
     bargman-assets.url = "git+https://gitlab.com/mecha-team-zero/bargman-assets.git";
     denton-glasses.url = "git+https://gitlab.com/mecha-team-zero/denton-glasses.git";
     personal-site = { url = "git+https://gitlab.com/mecha-team-zero/bargman-website.git"; };
-    LLM-CORE = { url = "gitlab:mecha-team-zero/llm-core?ref=fix-the-LLM"; inputs.nixpkgs.follows = "nixpkgs_llm"; inputs.nix-mcp-servers.inputs.nixpkgs.follows = "nixpkgs_stable"; };
-    # cluster-box (dlyon's on-site machine) — passthrough from Malayalam flake.
+    LLM-CORE = { url = "gitlab:mecha-team-zero/llm-core"; inputs.nixpkgs.follows = "nixpkgs_llm"; inputs.nix-mcp-servers.inputs.nixpkgs.follows = "nixpkgs_stable"; };
     # Uses git+https for netrc token authentication. The configuration is owned
-    # and operated by dlyon; John88 has architectural authority only.
-    # See: https://gitlab.com/mecha-team-zero/Malayalam/blob/main/documents/architecture-passthrough.md
     malayalam.url = "git+https://gitlab.com/mecha-team-zero/Malayalam.git";
     assimilator-probe.url = "git+https://gitlab.com/mecha-team-zero/assimilator-probe.git";
-    # gaming-host-1 — FIRST child machine flake (mayo-split Step 1). The child is
-    # the staging source of truth (bindings only, absent secrets). Production
-    # secrets are fulfilled via `extendModules` below (LDR-001 D-08).
-    # See opencode/plans/mayo-split-PLAN.md.
     gamingHost1.url = "git+https://gitlab.com/mecha-team-zero/gaming-host-1.git";
     # Shared configuration surface — topology engine (mktopology, mkRegistry,
-    # generators), mkKnownHosts, rclone-target (mayo-split Step 3). Both this
-    # flake and the child consume it; neither vendors the library any more.
     mayo.url = "git+https://github.com/Bargman-Tech/mayo.git";
     # GitHub Actions CI engine (secret-sauce plan R1) — mkCi + workflow apps,
-    # consumed gitlab-ci-style. Fleet data stays here (fleet arg below).
     nix-github-ci = {
       url = "github:Bargman-Tech/nix-github-ci";
       inputs.nixpkgs.follows = "nixpkgs_stable";
     };
   };
-  outputs = { self, deadnix, determinate, disko, nixinate, nixos-hardware, nixpkgs_stable, nixpkgs_unstable, nixpkgs_llm, hype-train-outlaw, star-citizen, parsecgaming, secrix, hype-train-claw, carmelsite, xlibre-overlay, ratty, ikbaeb-th, bargman-assets, denton-glasses, personal-site, LLM-CORE, malayalam, nix-src, assimilator-probe, gamingHost1, mayo, nix-github-ci }:
+  outputs = { self, deadnix, determinate, disko, nixinate, nixos-hardware, nixpkgs_stable, nixpkgs_unstable, nixpkgs_llm, llm-flake, hype-train-outlaw, star-citizen, parsecgaming, secrix, hype-train-claw, carmelsite, xlibre-overlay, ratty, ikbaeb-th, bargman-assets, denton-glasses, personal-site, LLM-CORE, malayalam, nix-src, assimilator-probe, gamingHost1, mayo, nix-github-ci }:
     let
       nixpkgs = nixpkgs_stable.legacyPackages.x86_64-linux;
       lib = nixpkgs_stable.lib;
@@ -152,6 +144,8 @@
         inherit denton-glasses;
         inherit personal-site;
         inherit LLM-CORE;
+        inherit llm-flake;
+        # inherit operation;
         inherit pkgs_llm;
         inherit pkgsCuda;
         inherit pkgsCpuVllm;
@@ -166,7 +160,12 @@
         ./modules/ssh-multiplex.nix
         # Skip nix test suite — OOMs on remote builders during source build.
         # The forked nix (darthpjb/nix-src) builds from source, not from cache.
-        ({ pkgs, lib, ... }: {
+        #
+        # LINDA is excluded: services.theRunner hard-wires its own patched
+        # nix (mkForce, so both definitions sit at the same priority and
+        # conflict). On LINDA the runner's nix wins; everywhere else this
+        # Determinate build stays.
+        ({ pkgs, lib, hostname, ... }: lib.mkIf (hostname != "LINDA") {
           nix.package = lib.mkForce (determinate.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (_old: { doCheck = false; }));
         })
         {
@@ -672,36 +671,6 @@
             ./services/dynamic_domain_porkbun.nix
           ];
         };
-        local-nas = mkX86_64 "local-nas" {
-          host = topoIp "local-nas";
-        };
-        alpha-one = mkX86_64 "alpha-one" {
-          host = topoIp "alpha-one";
-          extraModules = [ ./users/build.nix LLM-CORE.nixosModules.opencode-fleet { environment.systemPackages = [ parsecgaming.packages.x86_64-linux.parsecgaming ]; } ];
-        };
-        alpha-three = mkX86_64 "alpha-three" {
-          host = topoIp "alpha-three";
-          # debug = true;
-          images = {
-            raw = {
-              enable = true;
-              imageSize = "20G";
-              espSize = "1024M";
-              swapSize = "8G";
-            };
-            installer.enable = true;
-          };
-          extraModules = [
-            ./users/build.nix
-            hype-train-claw.nixosModules.zeroclaw
-            ./services/zeroclaw.nix
-            LLM-CORE.nixosModules.opencode-fleet
-            {
-              nixpkgs.config.nvidia.acceptLicense = true;
-            }
-          ];
-        };
-
         # pillar-of-autum — first machine assimilated via the assimilator-probe
         # x86-bootstrap workflow. Minimal librex11 (XLibre X11) headed system.
         # Spelling is "pillar-of-autum" — NOT "pillar-of-autumn".
@@ -713,6 +682,19 @@
             xlibre-overlay.nixosModules.overlay-xlibre-xserver
             xlibre-overlay.nixosModules.overlay-all-xlibre-drivers
             ./modifier_imports/xlibre-patch-compat.nix
+            # theEnvHost's sandbox patch is verified against bubblewrap 0.11.0
+            # only and hard-stops eval on any other version (see the input's
+            # nix/bubblewrap-patched.nix). Our nixpkgs_stable now ships 0.12.0,
+            # so pin the 0.11.0 derivation from the input's own locked nixpkgs
+            # for this host instead of widening the input's `verified` list.
+            # ({ ... }: {
+            #     nixpkgs.overlays = [
+            #       (_final: prev: {
+            #         bubblewrap = operation.inputs.nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system}.bubblewrap;
+            #       })
+            #     ];
+            #   })
+            # # operation.nixosModules.theEnvHost
           ];
         };
 
@@ -729,6 +711,7 @@
             denton-glasses.nixosModules.eye-tracking
             denton-glasses.nixosModules.voxtype
             LLM-CORE.nixosModules.opencode-fleet
+            # operation.nixosModules.theRunner
             {
               programs.ratty = {
                 enable = true;
@@ -738,47 +721,6 @@
               environment.systemPackages = [
                 parsecgaming.packages.x86_64-linux.parsecgaming
               ];
-            }
-          ];
-        };
-        # ---- gaming-host-1 (mayo-split Step 1: passthrough extraction) ----
-        # The child flake (gitlab.com/mecha-team-zero/gaming-host-1) is the
-        # standalone STAGING config. The parent fulfils production secrets here
-        # via extendModules (LDR-001 D-08): host public key, default encrypt
-        # keys, and every secrix ciphertext path → the parent's real files.
-        # Service values remain child-declared. goldens/gaming-host-1.json is
-        # unchanged (regeneration forbidden; a diff is an extraction bug).
-        gaming-host-1 = gamingHost1.nixosConfigurations.gaming-host-1.extendModules {
-          modules = [
-            {
-              # Fleet identity aggregation (public keys, NOT a secret). The child
-              # carries only its own identity; the parent is the registry
-              # aggregator (LDR-001 D-08 ruling: fleet identity is parent-side).
-              programs.ssh.knownHosts = lib.mkForce (mkKnownHosts self.nixosConfigurations);
-              secrix.hostPubKey = lib.mkForce (builtins.readFile ./secrets/public_keys/host_keys/gaming-host-1.pub);
-              secrix.defaultEncryptKeys.John88 = lib.mkForce [
-                (builtins.readFile ./secrets/public_keys/JOHN_BARGMAN_ED_25519.pub)
-              ];
-              secrix.services.determinate-flakehub-login.secrets.flakehub-token.encrypted.file =
-                lib.mkForce ./secrets/flakehub_token;
-              secrix.services."dynamic-johnbargman.net".secrets.porkbun_api_key.encrypted.file =
-                lib.mkForce ./secrets/porkbun-api-bargman;
-              secrix.services."dynamic-johnbargman.net".secrets.porkbun_secret_api_key.encrypted.file =
-                lib.mkForce ./secrets/porkbun-api-bargman-secret-key;
-              secrix.services.rclone-sync-game-backups.secrets.config-file.encrypted.file =
-                lib.mkForce ./secrets/rclone-config-file;
-              secrix.services.wireguard-wireg0.secrets.gaming-host-1.encrypted.file =
-                lib.mkForce ./secrets/private_keys/wireguard/wg_gaming-host-1;
-              secrix.system.secrets.dns01-porkbun.encrypted.file =
-                lib.mkForce ./secrets/porkbun-dns01-envfile;
-              _module.args.nixinate = lib.mkForce {
-                host = topoIp "gaming-host-1";
-                sshUser = "deploy";
-                buildOn = "local";
-                port = 1108;
-                images = { };
-                debug = false;
-              };
             }
           ];
         };
@@ -891,6 +833,76 @@
       # from nixosConfigurations to prevent accidental deployment.
       # Move back to nixosConfigurations when reactivating in person.
       dormantConfigurations = {
+        local-nas = mkX86_64 "local-nas" {
+          host = topoIp "local-nas";
+        };
+        alpha-one = mkX86_64 "alpha-one" {
+          host = topoIp "alpha-one";
+          extraModules = [ ./users/build.nix LLM-CORE.nixosModules.opencode-fleet { environment.systemPackages = [ parsecgaming.packages.x86_64-linux.parsecgaming ]; } ];
+        };
+        alpha-three = mkX86_64 "alpha-three" {
+          host = topoIp "alpha-three";
+          # debug = true;
+          images = {
+            raw = {
+              enable = true;
+              imageSize = "20G";
+              espSize = "1024M";
+              swapSize = "8G";
+            };
+            installer.enable = true;
+          };
+          extraModules = [
+            ./users/build.nix
+            hype-train-claw.nixosModules.zeroclaw
+            ./services/zeroclaw.nix
+            LLM-CORE.nixosModules.opencode-fleet
+            {
+              nixpkgs.config.nvidia.acceptLicense = true;
+            }
+          ];
+        };
+        # ---- gaming-host-1 (mayo-split Step 1: passthrough extraction) ----
+        # The child flake (gitlab.com/mecha-team-zero/gaming-host-1) is the
+        # standalone STAGING config. The parent fulfils production secrets here
+        # via extendModules (LDR-001 D-08): host public key, default encrypt
+        # keys, and every secrix ciphertext path → the parent's real files.
+        # Service values remain child-declared. goldens/gaming-host-1.json is
+        # unchanged (regeneration forbidden; a diff is an extraction bug).
+        gaming-host-1 = gamingHost1.nixosConfigurations.gaming-host-1.extendModules {
+          modules = [
+            {
+              # Fleet identity aggregation (public keys, NOT a secret). The child
+              # carries only its own identity; the parent is the registry
+              # aggregator (LDR-001 D-08 ruling: fleet identity is parent-side).
+              programs.ssh.knownHosts = lib.mkForce (mkKnownHosts self.nixosConfigurations);
+              secrix.hostPubKey = lib.mkForce (builtins.readFile ./secrets/public_keys/host_keys/gaming-host-1.pub);
+              secrix.defaultEncryptKeys.John88 = lib.mkForce [
+                (builtins.readFile ./secrets/public_keys/JOHN_BARGMAN_ED_25519.pub)
+              ];
+              secrix.services.determinate-flakehub-login.secrets.flakehub-token.encrypted.file =
+                lib.mkForce ./secrets/flakehub_token;
+              secrix.services."dynamic-johnbargman.net".secrets.porkbun_api_key.encrypted.file =
+                lib.mkForce ./secrets/porkbun-api-bargman;
+              secrix.services."dynamic-johnbargman.net".secrets.porkbun_secret_api_key.encrypted.file =
+                lib.mkForce ./secrets/porkbun-api-bargman-secret-key;
+              secrix.services.rclone-sync-game-backups.secrets.config-file.encrypted.file =
+                lib.mkForce ./secrets/rclone-config-file;
+              secrix.services.wireguard-wireg0.secrets.gaming-host-1.encrypted.file =
+                lib.mkForce ./secrets/private_keys/wireguard/wg_gaming-host-1;
+              secrix.system.secrets.dns01-porkbun.encrypted.file =
+                lib.mkForce ./secrets/porkbun-dns01-envfile;
+              _module.args.nixinate = lib.mkForce {
+                host = topoIp "gaming-host-1";
+                sshUser = "deploy";
+                buildOn = "local";
+                port = 1108;
+                images = { };
+                debug = false;
+              };
+            }
+          ];
+        };
         alpha-two = mkX86_64 "alpha-two" {
           host = topoIp "alpha-two";
           extraModules = [ ./users/build.nix { environment.systemPackages = [ parsecgaming.packages.x86_64-linux.parsecgaming ]; } ];

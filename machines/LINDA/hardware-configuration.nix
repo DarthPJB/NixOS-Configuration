@@ -76,20 +76,29 @@
       what = "/speed-storage/tmp";
       options = "bind";
     }
+    # CUPS state on /speed-storage: the root filesystem is tmpfs, so these
+    # mounts must be up before cups.service's ExecStartPre populates the
+    # config symlinks. wantedBy on the cups units gives implicit After.
     {
       where = "/var/lib/cups";
       what = "/speed-storage/var-lib-cups";
       options = "bind";
+      wantedBy = [ "multi-user.target" "cups.service" "cups.socket" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
     }
     {
       where = "/var/cache/cups";
       what = "/speed-storage/var-cache-cups";
       options = "bind";
+      wantedBy = [ "multi-user.target" "cups.service" "cups.socket" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
     }
     {
       where = "/var/spool/cups";
       what = "/speed-storage/var-spool-cups";
       options = "bind";
+      wantedBy = [ "multi-user.target" "cups.service" "cups.socket" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
     }
 
   ];

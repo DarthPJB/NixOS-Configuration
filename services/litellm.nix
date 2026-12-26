@@ -231,6 +231,9 @@
           num_retries = config.services.litellm.numRetries;
           request_timeout = config.services.litellm.requestTimeout;
           callbacks = config.services.litellm.callbacks;
+          # Prometheus scrapes 127.0.0.1:4000 directly. The public vhosts
+          # deny /metrics, so the endpoint stays loopback-only.
+          require_auth_for_metrics_endpoint = false;
         } // lib.optionalAttrs (config.services.litellm.fallbacks != [ ]) {
         fallbacks = config.services.litellm.fallbacks;
       };
@@ -238,12 +241,17 @@
     {
       enable = true;
       stateDir = "/var/lib/litellm"; # upstream default; alpha-three has no /speed-storage
-      port = 8080;
+      # Port comes from services.litellm.port (upstream default 8080); the
+      # fold-down sets 4000 on pillar so Prometheus can keep :8080.
       host = "127.0.0.1"; # nginx fronts TLS; HTTP never leaves localhost
       package = unstable.litellm;
+      # This is the systemd EnvironmentFile (LITELLM_MASTER_KEY,
+      # DATABASE_URL, …), not a LiteLLM YAML setting. Putting it under
+      # `settings` silently omitted the master key and made LiteLLM 1.108+
+      # refuse to start.
+      environmentFile = config.secrix.services.litellm.secrets.litellm-env.decrypted.path;
       settings = {
         environment_variables = { };
-        environmentFile = config.secrix.services.litellm.secrets.litellm-env.decrypted.path;
         model_list = modelList;
       } // lib.optionalAttrs (litellmSettings != { }) {
         litellm_settings = litellmSettings;

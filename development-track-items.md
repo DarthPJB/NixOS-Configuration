@@ -1,5 +1,10 @@
 # Development Track Items — Open Issues
 
+> **PAUSED (2026-11-28, LDR-001 D-13).** The fleet is folding down to the
+> `local-nas` // `remote-worker` seed pair. None of these items are active
+> during decommissioning; they are retained for the re-raise. See
+> `documentation/folddown-and-transit.md`.
+
 This file tracks the development issues requested for resolution as part of our development track.
 
 **NOTE:** These issues have been **OPEN** and recently requested. They have not been implemented yet.

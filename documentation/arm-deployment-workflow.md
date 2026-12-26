@@ -1,7 +1,10 @@
 # ARM Deployment Workflow
 
-> **Last updated:** 2026-07-02
-> **Status:** Active — validated through arm-builder deployment
+> **Last updated:** 2026-11-30
+> **Status:** Active — validated through arm-builder deployment. **D-21:** display-1
+> is display-console-only, not a builder; use `nix-shell`/`nix-env` with public
+> caches. Arm-builder is cold-retained after the display-1 last-working-image
+> build.
 
 ## Overview
 
