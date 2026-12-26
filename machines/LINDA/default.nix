@@ -442,8 +442,25 @@ in
       mode = "0440";
     };
   };
+  secrix.system.secrets.nvidia-ai-token = {
+    encrypted.file = "${self}/secrets/nvidia-ai-token";
+    decrypted = {
+      user = "John88";
+      group = "users";
+      mode = "0440";
+    };
+  };
+  secrix.system.secrets.anthropic-ai-token = {
+    encrypted.file = "${self}/secrets/anthropic-ai-token";
+    decrypted = {
+      user = "John88";
+      group = "users";
+      mode = "0440";
+    };
+  };
+
   secrix.system.secrets.gitlab-PAT-token = {
-    encrypted.file = "${self}/secrets/gitlab-PAT-token";
+    encrypted.file = "${self}/secrets/gitlab-god-token";
     decrypted = {
       user = "John88";
       group = "users";
@@ -491,24 +508,26 @@ in
     };
   };
 
-  # operation runner registration token. Service-scoped so it exists only
-  # while the runner unit is up; the unit reads it via LoadCredential.
-  secrix.services.linda.secrets.LINDA-runner-token = {
-    encrypted.file = "${self}/secrets/LINDA-runner-token";
-    decrypted = {
-      user = "linda";
-      group = "linda";
-      mode = "0400";
-    };
-  };
-
-  services.theRunner.instances.linda = {
-    serverUrl = "wss://operation.staging.platonic.systems";
-    serverPublicKey = "da4c7a63a4a6bdfcdf7225ea81797070a4053bc17f759f89eac92eedd80f96d3";
-    groupName = "darthpjb";
-    runnerName = "LINDA";
-    groupIdFile = config.secrix.services.linda.secrets.LINDA-runner-token.decrypted.path;
-  };
+  # # operation runner registration token. Service-scoped so it exists only
+  # # while the runner unit is up; the unit reads it via LoadCredential.
+  # secrix.services.linda.secrets.LINDA-runner-token = {
+  #   encrypted.file = "${self}/secrets/LINDA-runner-token";
+  #   decrypted = {
+  #     user = "linda";
+  #     group = "linda";
+  #     mode = "0400";
+  #   };
+  # };
+  #
+  # # operation runner instance. Service-scoped so it exists only while the
+  # # runner unit is up; the unit reads the token via LoadCredential.
+  # services.theRunner.instances.linda = {
+  #   serverUrl = "wss://operation.staging.platonic.systems";
+  #   serverPublicKey = "da4c7a63a4a6bdfcdf7225ea81797070a4053bc17f759f89eac92eedd80f96d3";
+  #   groupName = "darthpjb";
+  #   runnerName = "LINDA";
+  #   groupIdFile = config.secrix.services.linda.secrets.LINDA-runner-token.decrypted.path;
+  # };
 
   # OpenCode fleet configuration — full fleet with MCP servers
   services.opencode-fleet = {
@@ -530,22 +549,22 @@ in
       enable = true;
       paths = [ "/home/pokej" "/speed-storage" "/nix/store" "/home/pokej/NixOS-Configuration" ];
     };
-    mcp.time.enable = true;
-    mcp.sqlite.enable = true;
-    mcp.playwright.enable = true;
+    mcp.time.enable = false;
+    mcp.sqlite.enable = false;
+    mcp.playwright.enable = false;
     mcp.github = {
-      enable = true;
+      enable = false;
       tokenFile = config.secrix.system.secrets.github-PAT-token.decrypted.path;
     };
     mcp.gitlab = {
-      enable = true;
+      enable = false;
       tokenFile = config.secrix.system.secrets.gitlab-PAT-token.decrypted.path;
     };
     mcp.prometheus = {
-      enable = true;
+      enable = false;
       prometheusUrl = "http://10.88.127.3:8080";
     };
-    mcp.nix-mcp.enable = true;
+    mcp.nix-mcp.enable = false;
     providers.openrouter = {
       enable = true;
       apiKeyFile = config.secrix.system.secrets.openrouter-master-token.decrypted.path;
@@ -568,9 +587,13 @@ in
     };
     providers.nvidia = {
       enable = true;
-      # Credential lives in opencode's auth store (/var/lib/opencode/auth.json).
-      authStore = true;
+      apiKeyFile = config.secrix.system.secrets.nvidia-ai-token.decrypted.path;
     };
+#  LLM-CORE must be updated to support generic provider names  
+  #  providers.anthropic = {
+  #    enable = true;
+  #    apiKeyFile = config.secrix.system.secrets.anthropic-ai-token.decrypted.path; 
+  #  };
     # Goal is configured for both OpenCode generations by separate Nix-built
     # server configs. Preserve the existing V2 CLI preferences when the goal
     # plugin is added to cli.json.

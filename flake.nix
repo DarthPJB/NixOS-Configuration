@@ -21,7 +21,7 @@
       url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
       inputs.nix.follows = "nix-src";
     };
-    operation = { url = "git+ssh://git@operation.staging.platonic.systems:2222/dog_food/operation-studio.git"; };
+    # operation = { url = "git+ssh://git@operation.staging.platonic.systems:2222/dog_food/operation-studio.git"; };
     disko = { url = "https://flakehub.com/f/nix-community/disko/1"; inputs.nixpkgs.follows = "nixpkgs_stable"; };
     secrix.url = "github:Platonic-Systems/secrix";
     nixinate = { url = "github:Bargman-Tech/nixinate"; inputs.nixpkgs.follows = "nixpkgs_stable"; };
@@ -53,7 +53,7 @@
       inputs.nixpkgs.follows = "nixpkgs_stable";
     };
   };
-  outputs = { self, deadnix, determinate, disko, nixinate, nixos-hardware, nixpkgs_stable, nixpkgs_unstable, nixpkgs_llm, llm-flake, hype-train-outlaw, star-citizen, parsecgaming, secrix, hype-train-claw, carmelsite, xlibre-overlay, ratty, ikbaeb-th, bargman-assets, denton-glasses, personal-site, LLM-CORE, malayalam, nix-src, assimilator-probe, gamingHost1, mayo, nix-github-ci, operation }:
+  outputs = { self, deadnix, determinate, disko, nixinate, nixos-hardware, nixpkgs_stable, nixpkgs_unstable, nixpkgs_llm, llm-flake, hype-train-outlaw, star-citizen, parsecgaming, secrix, hype-train-claw, carmelsite, xlibre-overlay, ratty, ikbaeb-th, bargman-assets, denton-glasses, personal-site, LLM-CORE, malayalam, nix-src, assimilator-probe, gamingHost1, mayo, nix-github-ci }:
     let
       nixpkgs = nixpkgs_stable.legacyPackages.x86_64-linux;
       lib = nixpkgs_stable.lib;
@@ -145,7 +145,7 @@
         inherit personal-site;
         inherit LLM-CORE;
         inherit llm-flake;
-        inherit operation;
+        # inherit operation;
         inherit pkgs_llm;
         inherit pkgsCuda;
         inherit pkgsCpuVllm;
@@ -687,14 +687,14 @@
             # nix/bubblewrap-patched.nix). Our nixpkgs_stable now ships 0.12.0,
             # so pin the 0.11.0 derivation from the input's own locked nixpkgs
             # for this host instead of widening the input's `verified` list.
-            ({ ... }: {
-              nixpkgs.overlays = [
-                (_final: prev: {
-                  bubblewrap = operation.inputs.nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system}.bubblewrap;
-                })
-              ];
-            })
-            operation.nixosModules.theEnvHost
+            # ({ ... }: {
+            #     nixpkgs.overlays = [
+            #       (_final: prev: {
+            #         bubblewrap = operation.inputs.nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system}.bubblewrap;
+            #       })
+            #     ];
+            #   })
+            # # operation.nixosModules.theEnvHost
           ];
         };
 
@@ -711,7 +711,7 @@
             denton-glasses.nixosModules.eye-tracking
             denton-glasses.nixosModules.voxtype
             LLM-CORE.nixosModules.opencode-fleet
-            operation.nixosModules.theRunner
+            # operation.nixosModules.theRunner
             {
               programs.ratty = {
                 enable = true;
