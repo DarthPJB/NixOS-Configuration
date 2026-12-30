@@ -505,9 +505,11 @@
     # No theme: agent names stay reflex-qwen4 / reader-ornith / editor-inkling.
     theme = null;
     fleetFile = ./fleet.nix;
-    # No workflow seats for this fleet (the built-in flows reference the
-    # default fleet's roster and would fail validation).
-    flows = { };
+    # The heartbeat flow, defined in heartbeat-flow.nix. It replaces the
+    # built-in flow set, which seats agents this fleet does not have.
+    flowsFile = ./heartbeat-flow.nix;
+    # Fire the heartbeat flow every fifteen minutes, through opencode2.
+    heartbeat.enable = true;
     # V2 session server from the fleet module. Replaces the V1
     # opencode-web user unit. LibreWolf opens once; closing it leaves
     # the server up.

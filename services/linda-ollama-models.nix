@@ -49,9 +49,23 @@
   # `linda-ornith15-9b-gpu-128k` (33 = 32 blocks + output layer; 128K total
   # context, q8_0 KV ~2 GiB). Cold/on-demand; not the fleet default, base
   # remains `linda-ornith15-9b-cpu-64k` until eval proves the adapter.
-  linda-ornith15-9b-nix-128k = {
-    tag = "linda-ornith15-9b-nix-128k";
+  # Generation A: the first merged QLoRA (sha256 13726114…). Generation B
+  # is builders-r3 (sha256 677e0311…). Both are cold GPU-pinned 128k lanes.
+  # Fleet default remains the CPU clone until eval promotes one of them.
+  linda-ornith15-9b-nix-A-128k = {
+    tag = "linda-ornith15-9b-nix-A-128k";
     base = "linda-ornith15-9b-nix-q4";
+    numCtx = 131072;
+    numThread = 38;
+    maxOutputTokens = 4096;
+    timeout = 300;
+    supportsFunctionCalling = true;
+    numGpu = 33;
+    sampling = { temperature = 0.6; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 0.0; repeatPenalty = 1.0; };
+  };
+  linda-ornith15-9b-nix-B-128k = {
+    tag = "linda-ornith15-9b-nix-B-128k";
+    base = "linda-ornith15-9b-builders-r3";
     numCtx = 131072;
     numThread = 38;
     maxOutputTokens = 4096;

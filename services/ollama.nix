@@ -42,12 +42,20 @@ let
       path = "/speed-storage/ollama/local/ornith15-9b-nix-q4_k_m.gguf";
       sha256 = "13726114a7de13e4433ca0821268ce156454a0fbbc28186824aa79372afe0597";
     }
+    {
+      name = "linda-ornith15-9b-builders-r3";
+      source = "/speed-storage/bargman-tech/nix-training/work/variants/builders-r3/gguf/builders-r3-q4_k_m.gguf";
+      path = "/speed-storage/ollama/local/builders-r3-q4_k_m.gguf";
+      sha256 = "677e0311e3ff972a1f25f90951a763d16b64846a90541df248a72bbd77c104d2";
+    }
   ];
 
   localBaseTags = map (m: m.name) localBaseModels;
 
-  localBaseModelfiles = lib.listToAttrs (map (m: lib.nameValuePair m.name
-    (pkgs_llm.writeText "${m.name}.Modelfile" "FROM ${m.path}\n")) localBaseModels);
+  localBaseModelfiles = lib.listToAttrs (map
+    (m: lib.nameValuePair m.name
+      (pkgs_llm.writeText "${m.name}.Modelfile" "FROM ${m.path}\n"))
+    localBaseModels);
 
   # "name" or "name:tag" -> { name, tag = "latest" }.
   splitTag = s:
@@ -233,10 +241,17 @@ in
   # over the same GGUF can never be resident together. A clone copies the base
   # manifest, swaps the model layer for a marker-appended copy of the blob (new
   # SHA-256, identical weights, projector and template preserved) and replaces
-  # the params layer. Runs on every Ollama start; skips existing clones.
+  # the params layer. Runs on every Ollama start, AFTER create-profiles (so a
+  # plain `ollama create` can never overwrite a clone afterwards), and VERIFIES
+  # the result: clone model digest != base digest, blob on disk at exactly
+  # base-size+marker, exactly one params layer. A silent skip here previously
+  # left the cpu/gpu lanes sharing one runner — every lane switch then
+  # reloaded the model and discarded the prompt cache — so verification
+  # failure now fails the unit loudly instead of skipping.
   systemd.services.ollama-clone-profiles = lib.mkIf (cloneProfiles != { }) {
     description = "Import byte-different clones of LINDA Ollama models";
-    after = [ "ollama.service" ];
+    after = [ "ollama.service" "ollama-create-profiles.service" ];
+    wants = [ "ollama-create-profiles.service" ];
     requires = [ "ollama.service" ];
     partOf = [ "ollama.service" ];
     wantedBy = [ "multi-user.target" ];
@@ -258,7 +273,12 @@ in
       sha256sum=${lib.getExe' pkgs_llm.coreutils "sha256sum"}
       cut=${lib.getExe' pkgs_llm.coreutils "cut"}
       stat=${lib.getExe' pkgs_llm.coreutils "stat"}
+      wc=${lib.getExe' pkgs_llm.coreutils "wc"}
       jq=${lib.getExe pkgs_llm.jq}
+      # Model-layer digest selector: manifest mediaType first, largest-layer
+      # fallback (robust to manifest-format drift). Empty result is an error
+      # below, never a silent skip.
+      modelfilter='([.layers[] | select(.mediaType == "application/vnd.ollama.image.model")][0].digest) // (.layers | max_by(.size) | .digest) // empty'
       failed=0
       ${lib.concatStrings (lib.mapAttrsToList
         (name: p:
@@ -273,34 +293,74 @@ in
               echo "skipped: ${p.tag} (base ${p.base} not local)" >&2
               failed=$((failed + 1))
             else
-              digest=$($jq -r '.layers[] | select(.mediaType == "application/vnd.ollama.image.model") | .digest' "$base")
-              cur=$($jq -r '.layers[] | select(.mediaType == "application/vnd.ollama.image.model") | .digest' "$clone" 2>/dev/null || true)
-              # Rebuild when the tag is absent OR still points at the base
-              # weights (a plain `ollama create` manifest, not our marker clone).
-              if [ ! -e "$clone" ] || [ "$cur" = "$digest" ]; then
-                src="$blobs/''${digest/sha256:/sha256-}"
-                tmp="$blobs/.clone-${c.name}-$$"
-                $cp "$src" "$tmp"
-                printf 'LINDA-CLONE-${c.name}' >> "$tmp"
-                hex=$($sha256sum "$tmp" | $cut -d' ' -f1)
-                size=$($stat -c %s "$tmp")
-                $mv "$tmp" "$blobs/sha256-$hex"
-                params="$blobs/.params-${c.name}-$$"
-                printf '%s' '${cloneParams p}' > "$params"
-                phex=$($sha256sum "$params" | $cut -d' ' -f1)
-                psize=$($stat -c %s "$params")
-                $mv "$params" "$blobs/sha256-$phex"
-                $mkdir -p "$($dirname "$clone")"
-                $jq --arg md "sha256:$hex" --argjson ms "$size" \
-                  --arg pd "sha256:$phex" --argjson ps "$psize" '
-                  .layers = ([.layers[]
-                    | select(.mediaType != "application/vnd.ollama.image.params")
-                    | if .mediaType == "application/vnd.ollama.image.model"
-                      then .digest = $md | .size = $ms else . end]
-                    + [{ mediaType: "application/vnd.ollama.image.params", digest: $pd, size: $ps }])
-                ' "$base" > "$clone.tmp"
-                $mv "$clone.tmp" "$clone"
-                echo "cloned: ${p.tag}"
+              digest=$($jq -r "$modelfilter" "$base" 2>/dev/null || true)
+              cur=""
+              if [ -e "$clone" ]; then
+                cur=$($jq -r "$modelfilter" "$clone" 2>/dev/null || true)
+              fi
+              # Rebuild unless the clone is verifiably byte-different: tag
+              # present, both digests readable, digests differ, blob on disk.
+              rebuild=0
+              if [ ! -e "$clone" ]; then
+                rebuild=1
+              elif [ -z "$digest" ]; then
+                echo "error: cannot read base model digest for ${p.tag} ($base)" >&2
+                failed=$((failed + 1))
+                rebuild=-1
+              elif [ -z "$cur" ] || [ "$cur" = "$digest" ] || [ ! -e "$blobs/''${cur/sha256:/sha256-}" ]; then
+                rebuild=1
+              fi
+              if [ "$rebuild" = 1 ]; then
+                if [ -z "$digest" ]; then
+                  echo "error: cannot clone ${p.tag}: base digest unknown" >&2
+                  failed=$((failed + 1))
+                else
+                  src="$blobs/''${digest/sha256:/sha256-}"
+                  tmp="$blobs/.clone-${c.name}-$$"
+                  $cp "$src" "$tmp"
+                  printf 'LINDA-CLONE-${c.name}' >> "$tmp"
+                  hex=$($sha256sum "$tmp" | $cut -d' ' -f1)
+                  size=$($stat -c %s "$tmp")
+                  $mv "$tmp" "$blobs/sha256-$hex"
+                  params="$blobs/.params-${c.name}-$$"
+                  printf '%s' '${cloneParams p}' > "$params"
+                  phex=$($sha256sum "$params" | $cut -d' ' -f1)
+                  psize=$($stat -c %s "$params")
+                  $mv "$params" "$blobs/sha256-$phex"
+                  $mkdir -p "$($dirname "$clone")"
+                  $jq --arg md "sha256:$hex" --arg bd "$digest" --argjson ms "$size" \
+                    --arg pd "sha256:$phex" --argjson ps "$psize" '
+                    .layers = ([.layers[]
+                      | select(.mediaType != "application/vnd.ollama.image.params")
+                      | if .digest == $bd then .digest = $md | .size = $ms else . end]
+                      + [{ mediaType: "application/vnd.ollama.image.params", digest: $pd, size: $ps }])
+                  ' "$base" > "$clone.tmp"
+                  $mv "$clone.tmp" "$clone"
+                  # Verify the written manifest really is byte-different:
+                  # digest changed, blob present at base+marker size, and
+                  # exactly one params layer survived the rewrite.
+                  cur2=$($jq -r "$modelfilter" "$clone" 2>/dev/null || true)
+                  paramscount=$($jq '[.layers[] | select(.mediaType == "application/vnd.ollama.image.params")] | length' "$clone" 2>/dev/null || true)
+                  verify_ok=1
+                  if [ -z "$cur2" ] || [ "$cur2" = "$digest" ]; then verify_ok=0; fi
+                  cloneblob="$blobs/''${cur2/sha256:/sha256-}"
+                  if [ ! -e "$cloneblob" ]; then verify_ok=0; fi
+                  if [ "$verify_ok" = 1 ]; then
+                    markerlen=$(printf 'LINDA-CLONE-${c.name}' | $wc -c)
+                    basesize=$($stat -c %s "$src")
+                    clonesize=$($stat -c %s "$cloneblob")
+                    if [ "$clonesize" != "$((basesize + markerlen))" ]; then verify_ok=0; fi
+                  fi
+                  if [ "$paramscount" != "1" ]; then verify_ok=0; fi
+                  if [ "$verify_ok" = 0 ]; then
+                    echo "error: clone verification failed for ${p.tag} (clone=$cur2 base=$digest params_layers=$paramscount)" >&2
+                    failed=$((failed + 1))
+                  else
+                    echo "cloned+verified: ${p.tag} blob=$cur2"
+                  fi
+                fi
+              elif [ "$rebuild" = 0 ]; then
+                echo "clone ok (byte-different): ${p.tag} blob=$cur"
               fi
             fi
           '')
