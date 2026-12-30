@@ -8,22 +8,6 @@
 , pkgsCuda
 , ...
 }:
-let
-  # The fleet V1 wrapper installed by services.opencode-fleet (LLM-CORE):
-  # exports the /var/lib/opencode + /etc/opencode path contract so the web
-  # service shares history and settings with the CLI.
-  opencode-v1 = "${config.system.path}/bin/opencode";
-
-  opencode-web-launcher = pkgs.writeShellApplication {
-    name = "opencode-web-launcher";
-    runtimeInputs = [ pkgs.librewolf pkgs.curl ];
-    text = ''
-      ${opencode-v1} web --port 4108 &
-      ${lib.getExe pkgs.curl} --silent --fail --connect-timeout 2 --retry 30 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:4108/
-      exec ${lib.getExe pkgs.librewolf} http://127.0.0.1:4108
-    '';
-  };
-in
 {
   imports = [
     # Include the results of the hardware scan.
@@ -172,23 +156,6 @@ in
         ExecStart = ''
           ${lib.getExe pkgs.discord}
         '';
-        PassEnvironment = "DISPLAY XAUTHORITY";
-      };
-    };
-    opencode-web = {
-      description = "opencode-web-autostart";
-      wantedBy = [ "graphical-session.target" ];
-      # System-level PATH contract: the full system profile, so the opencode
-      # bash tool (and its MCP children) see nix, git and standard tooling.
-      # Without this, NixOS stamps the unit with only the minimal default
-      # service PATH (coreutils/findutils/gnugrep/gnused/systemd) and the
-      # bash tool environment comes up stripped. System-level only
-      # (config.system.path); a per-user/home-manager deployment would need
-      # the user profile path instead — deferred.
-      path = [ config.system.path ];
-      serviceConfig = {
-        Restart = "always";
-        ExecStart = lib.getExe opencode-web-launcher;
         PassEnvironment = "DISPLAY XAUTHORITY";
       };
     };
@@ -541,6 +508,14 @@ in
     # No workflow seats for this fleet (the built-in flows reference the
     # default fleet's roster and would fail validation).
     flows = { };
+    # V2 session server from the fleet module. Replaces the V1
+    # opencode-web user unit. LibreWolf opens once; closing it leaves
+    # the server up.
+    userService = {
+      enable = true;
+      browserLaunch = true;
+      port = 4108;
+    };
     mcp.git = {
       enable = true;
       extraArgs = [ "--repository" "/home/pokej/NixOS-Configuration" ];

@@ -1,12 +1,13 @@
 # LINDA local-inference fleet.
 #
-# One ship: reflex and reader run against all six LINDA routes (ornith 64K
-# CPU hot (byte-different clone), ornith 256K q4, ornith 256K bf16, ornith 128K GPU-pinned, qwen4
-# 128K and inkling 128K for MoE hybrid-offload comparison); the editor runs
-# against the five large/GPU routes - the 64K hot route is for short
-# interactions only.
+# One ship: reflex and reader run against all seven LINDA routes (ornith 64K
+# CPU hot (byte-different clone), ornith 256K q4, ornith 256K bf16, ornith 128K
+# GPU-pinned, ornith-nix 128K GPU fine-tuned, qwen4 128K and inkling 128K for
+# MoE hybrid-offload comparison); the editor runs against the six large/GPU
+# routes - the 64K hot route is for short interactions only - plus the
+# nvidia-qwen4 cloud route.
 # The harness's built-in build/plan agents stay the orchestration surface;
-# these seventeen are subagents used for timing each model on each operation.
+# these twenty-one are subagents used for timing each model on each operation.
 #
 # Model routes come from services/litellm-backends.nix (LINDA entries), which
 # shares its catalogue with services/ollama.nix.
@@ -30,6 +31,7 @@ let
   modelLabels = {
     ornithBf16 = "ornith-bf16";
     ornithGpu = "ornith-gpu";
+    ornithNix = "ornith-nix";
     nvidiaQwen4 = "nvidia-qwen4";
   };
 
@@ -40,6 +42,7 @@ let
     ornith256 = { backend = "linda-ornith15-9b-256k"; };
     ornithBf16 = { backend = "linda-ornith9-bf16-256k"; };
     ornithGpu = { backend = "linda-ornith15-9b-gpu-128k"; };
+    ornithNix = { backend = "linda-ornith15-9b-nix-128k"; };
     qwen4 = { backend = "linda-qwen4-35b"; };
     inkling = { backend = "linda-inkling2-mini"; };
     nvidiaQwen4 = {
@@ -71,7 +74,7 @@ let
       id = "reflex";
       role = "reflex";
       brief = "You have no tools. Answer briefly from the conversation alone; never claim to have run commands or read files. If the task needs tools, say so and stop.";
-      models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" "qwen4" "inkling" ];
+      models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" "ornithNix" "qwen4" "inkling" ];
       permission = { "*" = "deny"; read = "deny"; };
       options = { reasoningEffort = "none"; };
     }
@@ -79,7 +82,7 @@ let
       id = "reader";
       role = "researcher";
       brief = "You are read-only: use read, grep and glob to inspect files, never modify anything. Cite absolute paths and line numbers.";
-      models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" "qwen4" "inkling" ];
+      models = [ "ornith" "ornith256" "ornithBf16" "ornithGpu" "ornithNix" "qwen4" "inkling" ];
       permission = { "*" = "deny"; read = "allow"; grep = "allow"; glob = "allow"; };
       options = { reasoningEffort = "none"; };
     }
@@ -87,7 +90,7 @@ let
       id = "editor";
       role = "engineer";
       brief = "You may read, search, edit, write and run shell commands. Read a file before changing it, keep changes minimal, verify them, and report what changed.";
-      models = [ "ornithBf16" "ornith256" "ornithGpu" "qwen4" "inkling" "nvidiaQwen4" ];
+      models = [ "ornithBf16" "ornith256" "ornithGpu" "ornithNix" "qwen4" "inkling" "nvidiaQwen4" ];
       labels = { ornith256 = "ornith"; };
       permission = {
         "*" = "deny";

@@ -26,6 +26,29 @@ let
   # Modelfile loop: they duplicate the base manifest with a modified model blob.
   cloneProfiles = lib.filterAttrs (_: p: p.clone or false) profiles;
 
+  # Locally built GGUF base models. ollama create calls os.Chtimes on existing
+  # layer blobs, which requires the target to be owned by the unprivileged
+  # ollama daemon and reachable under its writable modelsDir. ollama-local-models
+  # (running as ollama, never root) hardlinks the canonical source into
+  # /speed-storage/ollama/local, imports the base tag if missing, and replaces
+  # the content-addressed blob with a symlink to that hardlink. The source
+  # inode must be owned by ollama (e.g. `sudo chown ollama:users <source>`);
+  # group users + mode 660 keeps John88 write access. These names are excluded
+  # from loadModels because they are not registry-pullable.
+  localBaseModels = [
+    {
+      name = "linda-ornith15-9b-nix-q4";
+      source = "/speed-storage/bargman-tech/nix-training/work/gguf/ornith15-9b-nix-q4_k_m.gguf";
+      path = "/speed-storage/ollama/local/ornith15-9b-nix-q4_k_m.gguf";
+      sha256 = "13726114a7de13e4433ca0821268ce156454a0fbbc28186824aa79372afe0597";
+    }
+  ];
+
+  localBaseTags = map (m: m.name) localBaseModels;
+
+  localBaseModelfiles = lib.listToAttrs (map (m: lib.nameValuePair m.name
+    (pkgs_llm.writeText "${m.name}.Modelfile" "FROM ${m.path}\n")) localBaseModels);
+
   # "name" or "name:tag" -> { name, tag = "latest" }.
   splitTag = s:
     let parts = lib.splitString ":" s;
@@ -65,7 +88,9 @@ in
     # Selection rationale: documentation/linda-inference-on-demand.md (2026-12-13
     # bench). qwen4 = best long-context MoE on this CPU; ornith-1.5 = warm-tier
     # candidate (small ctx, D-02/D-11); inkling-2-mini = test candidate.
-    loadModels = lib.unique (map (p: p.base) (builtins.attrValues profiles));
+    loadModels = lib.unique (lib.filter
+      (b: !(builtins.elem b localBaseTags))
+      (map (p: p.base) (builtins.attrValues profiles)));
 
     # Host limits only — not model policy. CPU cores are assigned per model
     # via num_thread in the Modelfiles below, not here.
@@ -91,6 +116,70 @@ in
     (_: p: lib.nameValuePair "ollama/modelfiles/${p.tag}" { text = modelfileText p; })
     (lib.filterAttrs (_: p: !(p.clone or false)) profiles);
 
+  # Import local GGUF base tags and point their content-addressed blobs at the
+  # staged files. Runs as the unprivileged ollama user (never root); cheap on
+  # repeat boots (staged file + manifest exist, symlink already correct).
+  systemd.services.ollama-local-models = {
+    description = "Import local GGUF base tags into LINDA Ollama";
+    after = [ "ollama.service" ];
+    requires = [ "ollama.service" ];
+    partOf = [ "ollama.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      User = "ollama";
+      Group = "ollama";
+    };
+    environment = { HOME = "/var/lib/ollama"; };
+    script = ''
+      set -euo pipefail
+      export OLLAMA_HOST="http://10.88.127.88:11434"
+      store="/speed-storage/ollama"
+      blobs="$store/blobs"
+      localDir="$store/local"
+      curl=${lib.getExe pkgs_llm.curl}
+      ollama=${lib.getExe config.services.ollama.package}
+      ln=${lib.getExe' pkgs_llm.coreutils "ln"}
+      mkdir=${lib.getExe' pkgs_llm.coreutils "mkdir"}
+      rm=${lib.getExe' pkgs_llm.coreutils "rm"}
+      readlink=${lib.getExe' pkgs_llm.coreutils "readlink"}
+      sleep=${lib.getExe' pkgs_llm.coreutils "sleep"}
+      $mkdir -p "$localDir"
+      tries=0
+      until $curl -sf -m 2 "$OLLAMA_HOST/api/version" >/dev/null; do
+        tries=$((tries + 1))
+        if [ "$tries" -ge 60 ]; then
+          echo "ollama did not become ready" >&2
+          exit 1
+        fi
+        $sleep 1
+      done
+      ${lib.concatStrings (map (m: ''
+        tag=${lib.escapeShellArg m.name}
+        source=${lib.escapeShellArg m.source}
+        gguf=${lib.escapeShellArg m.path}
+        blob="$blobs/sha256-${m.sha256}"
+        if [ ! -f "$gguf" ] && [ -f "$source" ]; then
+          if ! $ln "$source" "$gguf"; then
+            echo "cannot hardlink $source -> $gguf (source inode must be owned by ollama)" >&2
+            exit 1
+          fi
+        fi
+        if [ ! -f "$gguf" ]; then
+          echo "skipped: $tag (missing $source)" >&2
+        else
+          if ! $ollama show "$tag" >/dev/null 2>&1; then
+            $ollama create "$tag" -f ${lib.escapeShellArg localBaseModelfiles.${m.name}}
+          fi
+          if [ ! -L "$blob" ] || [ "$($readlink "$blob")" != "$gguf" ]; then
+            $rm -f "$blob"
+            $ln -s "$gguf" "$blob"
+          fi
+        fi
+      '') localBaseModels)}
+    '';
+  };
+
   # Runs on every Ollama start: materialise created tags for bases already
   # on disk (partOf ollama.service, so a daemon restart re-runs it).
   # It never triggers a pull: `ollama create` would otherwise download a
@@ -99,7 +188,8 @@ in
   # ollama-model-loader, which this unit no longer starts.
   systemd.services.ollama-create-profiles = {
     description = "Materialise LINDA Ollama Modelfiles";
-    after = [ "ollama.service" ];
+    after = [ "ollama.service" "ollama-local-models.service" ];
+    wants = [ "ollama-local-models.service" ];
     requires = [ "ollama.service" ];
     # Re-runs on every Ollama start/restart, and stops with the daemon.
     partOf = [ "ollama.service" ];

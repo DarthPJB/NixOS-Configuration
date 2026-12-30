@@ -42,6 +42,24 @@
     numGpu = 0;
     sampling = { temperature = 1.0; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 1.5; repeatPenalty = 1.0; };
   };
+  # Experimental fine-tuned lane: nix-native QLoRA adapter merged into the
+  # ornith-1.5 9B base, exported as Q4_K_M GGUF and imported as the persistent
+  # base tag `linda-ornith15-9b-nix-q4` (see ollama-local-models in
+  # services/ollama.nix). GPU-pinned full offload like
+  # `linda-ornith15-9b-gpu-128k` (33 = 32 blocks + output layer; 128K total
+  # context, q8_0 KV ~2 GiB). Cold/on-demand; not the fleet default, base
+  # remains `linda-ornith15-9b-cpu-64k` until eval proves the adapter.
+  linda-ornith15-9b-nix-128k = {
+    tag = "linda-ornith15-9b-nix-128k";
+    base = "linda-ornith15-9b-nix-q4";
+    numCtx = 131072;
+    numThread = 38;
+    maxOutputTokens = 4096;
+    timeout = 300;
+    supportsFunctionCalling = true;
+    numGpu = 33;
+    sampling = { temperature = 0.6; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 0.0; repeatPenalty = 1.0; };
+  };
   # Full native context (qwen35.context_length = 262144). Cold: ~15-25 GB
   # resident and tens of minutes of CPU prefill at long prompts.
   linda-ornith15-9b-256k = {
