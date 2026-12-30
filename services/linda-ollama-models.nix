@@ -16,27 +16,24 @@
 #                   the service's default keep_alive (1h), for night-shift or
 #                   single tasks.
 #
-# Several profiles may share one `base` with different `numCtx`: tags are
-# independent manifests over the same blobs and route separately, but Ollama
-# keys runners by the weights blob, so two tags over the same GGUF can never be
-# resident together - a request for one evicts the other. A `clone = true`
-# profile is the exception: it has a byte-different copy of the weights, so it
-# can stay resident alongside the original.
-# Two are resident at most (OLLAMA_MAX_LOADED_MODELS = 2).
+#   daemon          which daemon serves it (linda-ollama-daemons.nix)
+#   experimental    routed for testing, but no fleet agents are generated
+#
+# Each daemon has its own scheduler and store, so the same base can be resident
+# on CPU and GPU at once. Within one daemon, tags sharing a base share a runner:
+# a request for one evicts the other. Only CPU profiles may be hot.
 {
-  # CPU lane (hot): a byte-different clone of the ornith-1.5 GGUF (manifest
-  # copied with the model layer's digest swapped for a marker-appended copy).
-  # Identical weights, separate blob, so it stays resident while the same
-  # weights own the GPU/hybrid lane. `clone = true`: imported by
-  # ollama-clone-profiles, not by the Modelfile loop.
+  # CPU lane (hot): stays resident in ollama-cpu while the same weights run in
+  # ollama-cuda.
   linda-ornith15-9b-cpu-64k = {
     tag = "linda-ornith15-9b-cpu-64k";
+    daemon = "cpu";
     base = "ornith-1.5:9b";
-    clone = true;
     numCtx = 65536;
     numThread = 38;
     maxOutputTokens = 8192;
-    timeout = 300;
+    # CPU prefill of a 17K-token prompt alone takes about 300s.
+    timeout = 900;
     supportsFunctionCalling = true;
     hot = true;
     numGpu = 0;
@@ -51,9 +48,10 @@
   # remains `linda-ornith15-9b-cpu-64k` until eval proves the adapter.
   # Generation A: the first merged QLoRA (sha256 13726114…). Generation B
   # is builders-r3 (sha256 677e0311…). Both are cold GPU-pinned 128k lanes.
-  # Fleet default remains the CPU clone until eval promotes one of them.
+  # Fleet default remains the CPU lane until eval promotes one of them.
   linda-ornith15-9b-nix-A-128k = {
     tag = "linda-ornith15-9b-nix-A-128k";
+    daemon = "cuda";
     base = "linda-ornith15-9b-nix-q4";
     numCtx = 131072;
     numThread = 38;
@@ -65,6 +63,7 @@
   };
   linda-ornith15-9b-nix-B-128k = {
     tag = "linda-ornith15-9b-nix-B-128k";
+    daemon = "cuda";
     base = "linda-ornith15-9b-builders-r3";
     numCtx = 131072;
     numThread = 38;
@@ -78,6 +77,7 @@
   # resident and tens of minutes of CPU prefill at long prompts.
   linda-ornith15-9b-256k = {
     tag = "linda-ornith15-9b-256k";
+    daemon = "cuda";
     base = "ornith-1.5:9b";
     numCtx = 262144;
     numThread = 38;
@@ -92,6 +92,7 @@
   # Text-only (no vision projector), unlike ornith-1.5.
   linda-ornith9-bf16-256k = {
     tag = "linda-ornith9-bf16-256k";
+    daemon = "cuda";
     base = "ornith:9b-bf16";
     numCtx = 262144;
     numThread = 38;
@@ -105,6 +106,7 @@
   # so these test how much partial GPU offload buys versus dense ornith.
   linda-qwen4-35b = {
     tag = "linda-qwen4-35b-a3b-128k";
+    daemon = "cuda";
     base = "qwen4:35b-a3b";
     numCtx = 131072;
     numThread = 48;
@@ -115,6 +117,7 @@
   };
   linda-inkling2-mini = {
     tag = "linda-inkling2-mini-128k";
+    daemon = "cuda";
     base = "inkling-2-mini";
     numCtx = 131072;
     numThread = 48;
@@ -129,6 +132,7 @@
   # KV cache is q8_0 fleet-wide (services/ollama.nix), so 128K KV is ~2 GiB.
   linda-ornith15-9b-gpu-128k = {
     tag = "linda-ornith15-9b-gpu-128k";
+    daemon = "cuda";
     base = "ornith-1.5:9b";
     numCtx = 131072;
     numThread = 38;
@@ -136,6 +140,21 @@
     timeout = 300;
     supportsFunctionCalling = true;
     numGpu = 33;
+    sampling = { temperature = 0.6; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 0.0; repeatPenalty = 1.0; };
+  };
+  # Experimental: ollama-vulkan is started by hand and stops ollama-cuda, so
+  # this route only answers while an operator has Vulkan running.
+  linda-ornith15-9b-vulkan-32k = {
+    tag = "linda-ornith15-9b-vulkan-32k";
+    daemon = "vulkan";
+    experimental = true;
+    base = "ornith-1.5:9b";
+    numCtx = 32768;
+    numThread = 38;
+    maxOutputTokens = 4096;
+    timeout = 900;
+    supportsFunctionCalling = true;
+    numGpu = -1;
     sampling = { temperature = 0.6; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 0.0; repeatPenalty = 1.0; };
   };
 }

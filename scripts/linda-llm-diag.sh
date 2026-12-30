@@ -28,7 +28,7 @@
 set -uo pipefail
 
 OLLAMA_HOST="${DIAG_OLLAMA_HOST:-10.88.127.88}"
-OLLAMA_PORT=11434
+OLLAMA_PORT="${DIAG_OLLAMA_PORT:-11434}" # cpu 11434, cuda 11435, vulkan 11436
 OPENCODE_PORT=4108
 HOURS=2
 WATCH=0
@@ -101,7 +101,7 @@ trap cleanup EXIT INT TERM
 collect_journal() {
   tmp_journal="$(mktemp)" || return 1
   if have journalctl; then
-    journalctl -u ollama.service --since "-${HOURS} hours" --no-pager --output=short-iso 2>/dev/null \
+    journalctl -u 'ollama-*.service' --since "-${HOURS} hours" --no-pager --output=short-iso 2>/dev/null \
       | grep -E 'POST +"/v1/|prompt eval time|eval time =|new prompt|prompt processing|reloading model|loaded runners|aborting chat|Load failed' \
       > "$tmp_journal" 2>/dev/null || true
   fi
@@ -176,11 +176,11 @@ sec_declarative() {
 sec_services() {
   section "systemd services"
   if have systemctl; then
-    printf -- '-- ollama.service\n'
-    systemctl show ollama.service -p Id,ActiveState,SubState,MainPID,MemoryCurrent,MemoryHigh,MemoryMax,ActiveEnterTimestamp,NRestarts 2>/dev/null | sed 's/^/  /' || missing "systemctl show ollama.service"
+    printf -- '-- ollama daemons\n'
+    systemctl show ollama-cpu.service ollama-cuda.service ollama-vulkan.service -p Id,ActiveState,SubState,MainPID,MemoryCurrent,MemoryHigh,MemoryMax,ActiveEnterTimestamp,NRestarts 2>/dev/null | sed 's/^/  /' || missing "systemctl show ollama daemons"
     printf -- '-- ollama profile oneshots (last run)\n'
     local u
-    for u in ollama-local-models ollama-create-profiles ollama-clone-profiles ollama-hot-models; do
+    for u in ollama-local-models ollama-cpu-profiles ollama-cpu-hot ollama-cuda-seed ollama-cuda-profiles; do
       systemctl show "${u}.service" -p Id,ActiveState,SubState,ExecMainStatus,InactiveExitTimestamp 2>/dev/null | sed 's/^/  /' || true
     done
     printf -- '-- opencode-v2.service (--user)\n'

@@ -9,9 +9,10 @@ let
   # (also consumed by services/ollama.nix), so advertised routes and created
   # tags cannot skew.
   lindaProfiles = import ./linda-ollama-models.nix;
+  lindaDaemons = import ./linda-ollama-daemons.nix;
   lindaBackends = builtins.mapAttrs
     (_: p: {
-      url = "http://10.88.127.88:11434/v1";
+      url = "http://10.88.127.88:${toString lindaDaemons.${p.daemon}.port}/v1";
       modelType = "openai";
       apiKey = "none";
       models = [ p.tag ];

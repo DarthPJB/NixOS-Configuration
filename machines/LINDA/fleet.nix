@@ -17,7 +17,8 @@
 let
   inherit (generators) mkAgent;
 
-  profiles = import ../../services/linda-ollama-models.nix;
+  profiles = lib.filterAttrs (_: p: !(p.experimental or false))
+    (import ../../services/linda-ollama-models.nix);
   ship = "USS-LINDA";
 
   tagLabel = tag: lib.toLower (lib.removePrefix "linda-" tag);
