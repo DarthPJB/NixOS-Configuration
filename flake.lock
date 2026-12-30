@@ -19,11 +19,11 @@
         "pure-nix-mcp": "pure-nix-mcp"
       },
       "locked": {
-        "lastModified": 1798674414,
-        "narHash": "sha256-M/a1yEH9tDFZbelqkaCm2oPRwxvC91AFMT1dRnmGCo4=",
+        "lastModified": 1798675176,
+        "narHash": "sha256-VfRdNL1nhsQ2OyOC+LYHMKXGQ5S+gyaETREvcVPsZ4E=",
         "owner": "mecha-team-zero",
         "repo": "llm-core",
-        "rev": "1a12c5b351cee4c19e87dfae4cc3128c50cbcd8b",
+        "rev": "9e417e577560a4bc4bf42c410314af9fb0b73a3f",
         "type": "gitlab"
       },
       "original": {
