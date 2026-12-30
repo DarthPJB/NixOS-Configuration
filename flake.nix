@@ -40,7 +40,8 @@
     bargman-assets.url = "git+https://gitlab.com/mecha-team-zero/bargman-assets.git";
     denton-glasses.url = "git+https://gitlab.com/mecha-team-zero/denton-glasses.git";
     personal-site = { url = "git+https://gitlab.com/mecha-team-zero/bargman-website.git"; };
-    LLM-CORE = { url = "gitlab:mecha-team-zero/llm-core"; inputs.nixpkgs.follows = "nixpkgs_llm"; inputs.nix-mcp-servers.inputs.nixpkgs.follows = "nixpkgs_stable"; };
+    # agent-functor is public: fetched over https so root needs no ssh key.
+    LLM-CORE = { url = "gitlab:mecha-team-zero/llm-core"; inputs.nixpkgs.follows = "nixpkgs_llm"; inputs.nix-mcp-servers.inputs.nixpkgs.follows = "nixpkgs_stable"; inputs.agent-functor.url = "git+https://gitlab.com/DarthPJB/agent-functor.git?ref=feat/opencode2-backend"; };
     # Uses git+https for netrc token authentication. The configuration is owned
     malayalam.url = "git+https://gitlab.com/mecha-team-zero/Malayalam.git";
     assimilator-probe.url = "git+https://gitlab.com/mecha-team-zero/assimilator-probe.git";

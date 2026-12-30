@@ -46,12 +46,12 @@
         "rev": "9fdbd4734a5039012f998b86778da56b1fe538ab",
         "revCount": 1261,
         "type": "git",
-        "url": "ssh://git@gitlab.com/DarthPJB/agent-functor.git"
+        "url": "https://gitlab.com/DarthPJB/agent-functor.git"
       },
       "original": {
         "ref": "feat/opencode2-backend",
         "type": "git",
-        "url": "ssh://git@gitlab.com/DarthPJB/agent-functor.git"
+        "url": "https://gitlab.com/DarthPJB/agent-functor.git"
       }
     },
     "agent-functor_2": {
