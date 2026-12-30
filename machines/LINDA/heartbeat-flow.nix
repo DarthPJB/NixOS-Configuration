@@ -18,10 +18,6 @@
         description = "Periodic host heartbeat";
         input = "Run the heartbeat task";
         capacity = { concurrency = 1; };
-        # Launch opencode2, not opencode. The runner is built against the
-        # agent-functor pin that has an opencode2 backend; without this the
-        # leaf would launch the V1 binary.
-        backend = "opencode2";
         leaves.tick = {
           seat = "editor-ornith15-9b-cpu-64k";
           brief = builtins.readFile ./heartbeat.md;

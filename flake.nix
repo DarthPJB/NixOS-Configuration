@@ -40,12 +40,7 @@
     bargman-assets.url = "git+https://gitlab.com/mecha-team-zero/bargman-assets.git";
     denton-glasses.url = "git+https://gitlab.com/mecha-team-zero/denton-glasses.git";
     personal-site = { url = "git+https://gitlab.com/mecha-team-zero/bargman-website.git"; };
-    # HEARTBEAT TEST OVERRIDE — the url points at the local worktree
-    # /tmp/opencode2/llm-core-heartbeat (branch feat/heartbeat-flow) so the
-    # heartbeat harness can be built and evaluated before it is pushed.
-    # Restore `url = "gitlab:mecha-team-zero/llm-core"` to return to the
-    # published llm-core, and drop the path lock entry.
-    LLM-CORE = { url = "path:/tmp/opencode2/llm-core-heartbeat"; inputs.nixpkgs.follows = "nixpkgs_llm"; inputs.nix-mcp-servers.inputs.nixpkgs.follows = "nixpkgs_stable"; };
+    LLM-CORE = { url = "gitlab:mecha-team-zero/llm-core"; inputs.nixpkgs.follows = "nixpkgs_llm"; inputs.nix-mcp-servers.inputs.nixpkgs.follows = "nixpkgs_stable"; };
     # Uses git+https for netrc token authentication. The configuration is owned
     malayalam.url = "git+https://gitlab.com/mecha-team-zero/Malayalam.git";
     assimilator-probe.url = "git+https://gitlab.com/mecha-team-zero/assimilator-probe.git";

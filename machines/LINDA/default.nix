@@ -508,7 +508,8 @@
     # The heartbeat flow, defined in heartbeat-flow.nix. It replaces the
     # built-in flow set, which seats agents this fleet does not have.
     flowsFile = ./heartbeat-flow.nix;
-    # Fire the heartbeat flow every fifteen minutes, through opencode2.
+    # Fire the heartbeat flow every fifteen minutes.
+    # NOTE: heartbeat module requires LLM-CORE with heartbeat support.
     heartbeat.enable = true;
     # V2 session server from the fleet module. Replaces the V1
     # opencode-web user unit. LibreWolf opens once; closing it leaves
