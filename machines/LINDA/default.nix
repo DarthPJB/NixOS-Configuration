@@ -117,11 +117,6 @@
     nrBuildUsers = 30;
   };
   services.printing.enable = true;
-  # CUDA-capable Ollama (the nixpkgs module's supported surface - the old
-  # `acceleration` option was removed in favour of package variants). A CUDA
-  # build still serves CPU requests, so the hot model stays pinned to CPU via
-  # its Modelfile num_gpu 0.
-  services.ollama.package = lib.mkForce pkgsCuda.ollama-cuda;
   services.guix.enable = true;
   #programs.adb.enable = true;
   users.users.John88.extraGroups = [ "adbusers" ];
@@ -509,7 +504,6 @@
     # built-in flow set, which seats agents this fleet does not have.
     flowsFile = ./heartbeat-flow.nix;
     # Fire the heartbeat flow every fifteen minutes.
-    # NOTE: heartbeat module requires LLM-CORE with heartbeat support.
     heartbeat.enable = true;
     # V2 session server from the fleet module. Replaces the V1
     # opencode-web user unit. LibreWolf opens once; closing it leaves
