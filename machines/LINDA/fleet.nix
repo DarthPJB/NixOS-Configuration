@@ -26,22 +26,24 @@ let
   # Backend attr name and tag differ for qwen4 and inkling. The gateway
   # advertises <backend>/<tag>, which is what OpenCode sends after the
   # litellm/ provider prefix.
-  localModels = lib.mapAttrs (name: p: {
-    provider = "litellm";
-    model = "litellm/${name}/${p.tag}";
-    lock = [ p.tag ];
-    label = tagLabel p.tag;
-    hot = p.hot or false;
-    # The hot CPU lane is reflex and reader only — it is kept for short
-    # interactions, not for editing. The heartbeat is exactly that short
-    # interaction (docs/heartbeat-summary-service.md in LLM-CORE), so this one
-    # profile is the exception: it also grows an editor. No other hot profile
-    # does, and the exception is named here rather than implied.
-    ops =
-      if name == "linda-ornith15-9b-cpu-64k" then [ "reflex" "reader" "editor" ]
-      else if p.hot or false then [ "reflex" "reader" ]
-      else [ "reflex" "reader" "editor" ];
-  }) profiles;
+  localModels = lib.mapAttrs
+    (name: p: {
+      provider = "litellm";
+      model = "litellm/${name}/${p.tag}";
+      lock = [ p.tag ];
+      label = tagLabel p.tag;
+      hot = p.hot or false;
+      # The hot CPU lane is reflex and reader only — it is kept for short
+      # interactions, not for editing. The heartbeat is exactly that short
+      # interaction (docs/heartbeat-summary-service.md in LLM-CORE), so this one
+      # profile is the exception: it also grows an editor. No other hot profile
+      # does, and the exception is named here rather than implied.
+      ops =
+        if name == "linda-ornith15-9b-cpu-64k" then [ "reflex" "reader" "editor" ]
+        else if p.hot or false then [ "reflex" "reader" ]
+        else [ "reflex" "reader" "editor" ];
+    })
+    profiles;
 
   models = localModels // {
     nvidia-qwen4 = {
@@ -96,11 +98,13 @@ let
 
   pairsFor = op:
     lib.sort (a: b: a.name < b.name) (
-      lib.mapAttrsToList (_: m: {
-        inherit op;
-        name = "${op.id}-${m.label}";
-        model = m;
-      }) (lib.filterAttrs (_: m: builtins.elem op.id m.ops) models)
+      lib.mapAttrsToList
+        (_: m: {
+          inherit op;
+          name = "${op.id}-${m.label}";
+          model = m;
+        })
+        (lib.filterAttrs (_: m: builtins.elem op.id m.ops) models)
     );
 
   one = a: mkAgent {

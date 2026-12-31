@@ -562,11 +562,11 @@
       enable = true;
       apiKeyFile = config.secrix.system.secrets.nvidia-ai-token.decrypted.path;
     };
-#  LLM-CORE must be updated to support generic provider names  
-  #  providers.anthropic = {
-  #    enable = true;
-  #    apiKeyFile = config.secrix.system.secrets.anthropic-ai-token.decrypted.path; 
-  #  };
+    #  LLM-CORE must be updated to support generic provider names  
+    #  providers.anthropic = {
+    #    enable = true;
+    #    apiKeyFile = config.secrix.system.secrets.anthropic-ai-token.decrypted.path; 
+    #  };
     # Goal is configured for both OpenCode generations by separate Nix-built
     # server configs. Preserve the existing V2 CLI preferences when the goal
     # plugin is added to cli.json.
