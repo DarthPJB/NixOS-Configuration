@@ -7,6 +7,8 @@
 #
 # Active builders:
 #   hyperhyper (100.107.101.14) — x86_64-linux, 100+ cores, 1TB RAM
+#   builder-a (100.110.3.114) — x86_64-linux build host
+#   builder-b (100.70.15.28) — x86_64-linux build host
 #   arm-builder (10.88.127.43) — aarch64-linux, RPi 4
 #
 # See: documentation/plans/remote-builder-hub-2026-07-15.md
@@ -35,8 +37,12 @@ let
   # See: determinate/src/libstore/machines.cc:66-68
   hyperhyperKey = config.secrix.services.nix-daemon.secrets.hyperhyper.decrypted.path;
   armBuilderKey = config.secrix.services.nix-daemon.secrets.personal-builder.decrypted.path;
+  # builder-a and builder-b authorise the same build key as hyperhyper
+  # (infrastructure-2 modules/builder.nix → secrets/hyper_build_private_key.pub).
   machinesText = ''
     ssh-ng://build@100.107.101.14 x86_64-linux,i686-linux ${hyperhyperKey} 10 10 big-parallel,kvm,nixos-test - -
+    ssh-ng://build@100.110.3.114 x86_64-linux,i686-linux ${hyperhyperKey} 14 8 big-parallel,kvm,nixos-test - -
+    ssh-ng://build@100.70.15.28 x86_64-linux,i686-linux ${hyperhyperKey} 14 8 big-parallel,kvm,nixos-test - -
     ssh-ng://build@10.88.127.43?max-connections=1 aarch64-linux ${armBuilderKey} 3 5 big-parallel - -
   '';
 in
@@ -67,6 +73,36 @@ in
       systems = [ "x86_64-linux" "i686-linux" ];
       maxJobs = 10;
       speedFactor = 10;
+      supportedFeatures = [
+        "big-parallel"
+        "kvm"
+        "nixos-test"
+      ];
+      mandatoryFeatures = [ ];
+    }
+    {
+      hostName = "100.110.3.114"; # builder-a
+      protocol = "ssh-ng";
+      sshUser = "build";
+      sshKey = hyperhyperKey;
+      systems = [ "x86_64-linux" "i686-linux" ];
+      maxJobs = 14;
+      speedFactor = 8;
+      supportedFeatures = [
+        "big-parallel"
+        "kvm"
+        "nixos-test"
+      ];
+      mandatoryFeatures = [ ];
+    }
+    {
+      hostName = "100.70.15.28"; # builder-b
+      protocol = "ssh-ng";
+      sshUser = "build";
+      sshKey = hyperhyperKey;
+      systems = [ "x86_64-linux" "i686-linux" ];
+      maxJobs = 14;
+      speedFactor = 8;
       supportedFeatures = [
         "big-parallel"
         "kvm"
@@ -113,6 +149,22 @@ in
         "100.107.101.14"
       ];
       publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEx7puAmpArf5PXkI5wRFkNwqQiulhHxzeBEVvC52IOH";
+    };
+    builder-a = {
+      hostNames = [
+        "builder-a"
+        "10.75.79.201"
+        "100.110.3.114"
+      ];
+      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIWaDFie5jV8VtzkzGYROfXQFXVKpqcH2EB9feqbEclU";
+    };
+    builder-b = {
+      hostNames = [
+        "builder-b"
+        "10.75.79.199"
+        "100.70.15.28"
+      ];
+      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIjp4aNBQnsC0wrGlZcgxdzJ8JfAn3rl/G+5R1tOCrGB";
     };
   };
 

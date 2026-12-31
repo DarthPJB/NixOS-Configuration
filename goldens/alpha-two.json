@@ -869,6 +869,28 @@
         "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC+YpQJM8r34GjBx1yqpkWQjTYBPwmBUdpZ76dzIEzXO root@arm-bootstrap\n",
         "publicKeyFile": null
       },
+      "builder-a": {
+        "certAuthority": false,
+        "extraHostNames": [],
+        "hostNames": [
+          "builder-a",
+          "10.75.79.201",
+          "100.110.3.114"
+        ],
+        "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIWaDFie5jV8VtzkzGYROfXQFXVKpqcH2EB9feqbEclU",
+        "publicKeyFile": null
+      },
+      "builder-b": {
+        "certAuthority": false,
+        "extraHostNames": [],
+        "hostNames": [
+          "builder-b",
+          "10.75.79.199",
+          "100.70.15.28"
+        ],
+        "publicKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIjp4aNBQnsC0wrGlZcgxdzJ8JfAn3rl/G+5R1tOCrGB",
+        "publicKeyFile": null
+      },
       "cluster-box": {
         "certAuthority": false,
         "extraHostNames": [],
