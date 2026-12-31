@@ -17,6 +17,8 @@
         name = "heartbeat";
         description = "Periodic host heartbeat";
         input = "Run the heartbeat task";
+        # Compact the persistent session after each heartbeat run.
+        compact = true;
         capacity = { concurrency = 1; };
         leaves.tick = {
           seat = "editor-ornith15-9b-cpu-64k";
