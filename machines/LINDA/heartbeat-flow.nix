@@ -1,13 +1,15 @@
-# machines/LINDA/heartbeat-flow.nix — LINDA's heartbeat flow.
+# machines/LINDA/heartbeat-flow.nix — LINDA's flow set.
 #
-# One leaf, seated on the cpu editor agent, its brief read from heartbeat.md.
-# The timer that fires it lives in the LLM-CORE module
-# (services.opencode-fleet.heartbeat); this file is only the flow.
+# Two flows, both seated on LINDA's local LiteLLM lanes, both compacting
+# their own persistent session:
+#   heartbeat — fired by the LLM-CORE module (services.opencode-fleet.heartbeat)
+#   feedback  — fired by the repo-local beat-feedback unit in default.nix
+#               (rhythm and contract live in beats.nix; the brief is here)
 #
 # It replaces the built-in flow set for this host. LINDA's fleet seats none of
 # the agents the built-in flows name, so those flows cannot validate here —
-# which is why this host set `flows = { }` before. The heartbeat is the first
-# flow that is actually LINDA's.
+# which is why this host set `flows = { }` before. These are the flows that
+# are actually LINDA's.
 { lib }:
 
 {
@@ -26,8 +28,27 @@
         };
         sequence = [ "tick" ];
       }
+
+      {
+        name = "feedback";
+        description = "Slow observer of heartbeat write-time evidence";
+        input = "Run the feedback task";
+        # Feedback's own session compacts after each run, same as heartbeat.
+        compact = true;
+        capacity = { concurrency = 1; };
+        leaves.observe = {
+          # Read-only by permission (fleet.nix ops.reader: * deny,
+          # read/grep/glob allow) — enforced on the opencode2 run path.
+          # The flow's mode field would only bind a compiled runner, so it
+          # is deliberately unset until execution goes through one.
+          seat = "reader-ornith15-9b-cpu-64k";
+          brief = builtins.readFile ./feedback.md;
+        };
+        sequence = [ "observe" ];
+      }
     ];
-    capacity = { concurrency = 1; };
+    # Ship capacity is the SUM of the flow peaks (D-L): two flows of peak 1.
+    capacity = { concurrency = 2; };
   };
 
   seats = { };

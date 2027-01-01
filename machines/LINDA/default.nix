@@ -6,8 +6,13 @@
 , hostname
 , pkgs_llm
 , pkgsCuda
+, LLM-CORE
 , ...
 }:
+let
+  # The beat DNA: one record per stream (machines/LINDA/beats.nix).
+  beats = import ./beats.nix { };
+in
 {
   imports = [
     # Include the results of the hardware scan.
@@ -168,6 +173,9 @@
     "f /dev/shm/looking-glass 0660 John88 qemu-libvirtd -"
     "d /rendercache 0755 John88 users"
     "d /run/ssh-mux 0755 John88 users"
+    # Beat artifacts. /speed-storage is root-owned, so the unit cannot mkdir.
+    "d /speed-storage/beats 0755 John88 users"
+    "d ${dirOf beats.feedback.artifact} 0755 John88 users"
     # Backup readability for rclone targets (runs as John88) — win11-gaming-*
     "a+ /var/lib/libvirt/images/win11-base-gaming.qcow2 - - - - u:John88:r--"
     "a+ /var/lib/libvirt/qemu/win-11-gaming-base.xml - - - - u:John88:r--"
@@ -503,9 +511,9 @@
     # The heartbeat flow, defined in heartbeat-flow.nix. It replaces the
     # built-in flow set, which seats agents this fleet does not have.
     flowsFile = ./heartbeat-flow.nix;
-    # Fire the heartbeat flow every two hours.
+    # Fire the heartbeat flow on its beat from beats.nix (every two hours).
     heartbeat.enable = true;
-    heartbeat.interval = "0/2:00:00";
+    heartbeat.interval = beats.heartbeat.interval;
     # V2 session server from the fleet module. Replaces the V1
     # opencode-web user unit. LibreWolf opens once; closing it leaves
     # the server up.
@@ -580,6 +588,181 @@
         thinking = "show";
       };
       animations = true;
+    };
+  };
+
+  # ── Feedback beat — the second stream (see beats.nix) ────────────────
+  # The LLM-CORE module schedules exactly one flow (heartbeat). Feedback —
+  # a slower observer of heartbeat's write-time proof — is a repo-local
+  # unit in the same shape: timer → wrapper → opencode2 run on its own
+  # persistent named session (own loop, own compaction). The wrapper records
+  # the deterministic proof (filesystem mtime vs claimed content, zero
+  # tokens) before the model interprets it; the flow's seat is read-only by
+  # permission (fleet.nix ops.reader), LINDA's equivalent of a Plan-mode
+  # gate. Extra beats follow this same pattern until the module grows a
+  # beats.<name> option.
+  systemd.services.beat-feedback =
+    let
+      b = beats.feedback;
+      fleetCfg = config.services.opencode-fleet;
+      serverUrl = "http://${fleetCfg.userService.hostname}:${toString fleetCfg.userService.port}";
+      # The V2 state contract, mirroring the module's own opencode2 wrapper:
+      # without it this run writes a second state tree under the fleet user's
+      # home and shares opencode.db with the live server (LLM-CORE
+      # lib/heartbeat.nix calls this the seam to re-check when opencode-v2
+      # moves). The binary is LLM-CORE's patched no-server-auth v2 package.
+      opencode2 = LLM-CORE.packages.${pkgs.stdenv.hostPlatform.system}.opencode-v2;
+      # The brief comes from the flow data — heartbeat-flow.nix stays the
+      # single source, exactly as the module derives its heartbeat brief
+      # from the flow's leaf. An unknown flow or leaf fails evaluation.
+      flowsData = import ./heartbeat-flow.nix { inherit lib; };
+      feedbackFlow =
+        let f = lib.findFirst (f: f.name == b.flow) null flowsData.ships.linda.flows;
+        in if f == null then throw "beat-feedback: flow '${b.flow}' not found in heartbeat-flow.nix"
+        else f;
+      feedbackLeaf = builtins.head (builtins.attrValues feedbackFlow.leaves);
+      agentId = "USS-LINDA/drone-bay/${feedbackLeaf.seat}";
+      briefFile = pkgs.writeText "feedback-brief.md" ''
+        ${feedbackLeaf.brief}
+
+        Contract: the heartbeat writes every ${toString b.expecting.every}s.
+        It is late only when drift_s exceeds ${toString (b.expecting.every + b.expecting.slack)}.
+        There is no lower bound: any smaller drift_s is healthy.
+        Your observation record, written by the wrapper before this run:
+        ${b.artifact}
+      '';
+      feedbackRun = pkgs.writeShellApplication {
+        name = "feedback-run";
+        runtimeInputs = [ opencode2 pkgs.coreutils pkgs.curl pkgs.jq ];
+        text = ''
+          target=${beats.heartbeat.artifact}
+          obs=${b.artifact}
+          report=${b.report}
+          every=${toString b.expecting.every}
+          slack=${toString b.expecting.slack}
+          title=${b.session}
+
+          # Tier 0 — the deterministic record (zero tokens). written_at is
+          # the filesystem mtime: when the file was actually written.
+          # content_time is what the file claims. Their agreement is
+          # itself a proof; divergence means something other than the
+          # heartbeat wrote it (drift policy: generated-only).
+          now=$(date -u +%s)
+          if [ -e "$target" ]; then
+            mtime=$(stat -c %Y "$target")
+            content=$(tr -d '\n' < "$target" || true)
+            # `date -d ""` succeeds (midnight today), so reject empty content.
+            content_epoch=0
+            if [ -n "$content" ]; then
+              content_epoch=$(date -u -d "$content" +%s 2>/dev/null || echo 0)
+            fi
+            drift=$(( now - mtime ))
+            if [ "$drift" -gt $(( every + slack )) ]; then
+              status=late
+            elif [ $(( content_epoch - mtime )) -gt 60 ] || [ $(( mtime - content_epoch )) -gt 60 ]; then
+              status=diverged
+            else
+              status=ok
+            fi
+          else
+            mtime=0
+            content=""
+            drift=-1
+            status=missing
+          fi
+
+          jq -nc \
+            --argjson now "$now" \
+            --arg target "$target" \
+            --argjson mtime "$mtime" \
+            --arg content "$content" \
+            --argjson drift "$drift" \
+            --arg status "$status" \
+            --argjson every "$every" \
+            '{beat:"feedback", observed_at:($now|todateiso8601), target:$target,
+              content_time:$content, written_at:($mtime|todateiso8601),
+              drift_s:$drift, expected_every_s:$every, status:$status}' \
+            >> "$obs"
+
+          # Tier 1 — interpretation on the persistent session: resolve (or
+          # create) this beat's own named session, so feedback accumulates
+          # its own compacting loop, distinct from LINDA_Heartbeat.
+          server=${serverUrl}
+          if ! sessions=$(curl -sf "$server/api/session"); then
+            echo "beat-feedback: server not reachable at $server" >&2
+            exit 1
+          fi
+          session_id=$(jq -r --arg t "$title" \
+            '[.data[] | select((.title // "") == $t) | .id][0] // empty' <<< "$sessions")
+          if [ -z "$session_id" ]; then
+            session_id=$(curl -sf -X POST "$server/api/session" \
+              -H 'Content-Type: application/json' \
+              -d "{\"title\":$(jq -Rn --arg t "$title" '$t')}" \
+              | jq -r '.data.id // .id // empty') || true
+          fi
+          if [ -z "$session_id" ]; then
+            echo "beat-feedback: failed to resolve/create session '$title' on $server" >&2
+            exit 1
+          fi
+
+          # The model is the seat's own, passed every run: a model saved on
+          # the session overrides the agent file. The run's exit status
+          # fails the unit; compaction is still queued below.
+          rc=0
+          opencode2 --server "$server" run \
+            --session "$session_id" \
+            --agent "${agentId}" \
+            --model "${b.model}" \
+            "$(cat "${briefFile}")" 2>&1 | tee -a "$report" || rc=$?
+
+          ${lib.optionalString (feedbackFlow.compact or false) ''
+          # The flow declares compact = true: contract this session after
+          # the run so the next observation starts from a compacted
+          # history (delivery=steer runs the summary before the session's
+          # next model call).
+          if ! curl -sf -X POST "$server/api/session/$session_id/compact" \
+            -H 'Content-Type: application/json' \
+            -d '{"delivery":"steer"}' >/dev/null; then
+            echo "beat-feedback: failed to queue compaction for session '$session_id' on $server" >&2
+          fi
+          ''}
+
+          exit "$rc"
+        '';
+      };
+    in
+    {
+      description = "Feedback beat — observes heartbeat write-time evidence";
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        User = fleetCfg.user;
+        WorkingDirectory = dirOf b.artifact;
+        ExecStart = lib.getExe feedbackRun;
+      };
+      # Same environment as the module's heartbeat unit: fleet user's HOME
+      # plus the V2 state contract (belt and braces over the wrapper's own
+      # exports — the heartbeat path is proven with both).
+      environment = {
+        HOME = fleetCfg.home;
+        OPENCODE_APP_NAME = fleetCfg.v2Paths.appName;
+        OPENCODE_DATA_HOME = fleetCfg.v2Paths.dataHome;
+        OPENCODE_STATE_HOME = fleetCfg.v2Paths.stateHome;
+        OPENCODE_CACHE_HOME = fleetCfg.v2Paths.cacheHome;
+        OPENCODE_CONFIG_DIR = fleetCfg.v2Paths.globalConfigDir;
+        OPENCODE_DB = "${fleetCfg.v2Paths.dataHome}/opencode.db";
+      };
+    };
+
+  systemd.timers.beat-feedback = {
+    description = "Schedule the feedback beat";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      # Odd hours from beats.nix — never collides with heartbeat's ticks.
+      OnCalendar = beats.feedback.interval;
+      Persistent = true;
+      Unit = "beat-feedback.service";
     };
   };
 
