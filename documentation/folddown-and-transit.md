@@ -180,10 +180,13 @@ Build/test profiles — `beta-one`, `arm-bootstrap`, `x86-bootstrap`, and
 `bargman-greeter-vm` — remain active configurations but are not fleet runtime
 systems.
 
-### 3.6 Current cutover status (2026-11-29)
+### 3.6 Current cutover status (2026-12-31)
 
-- **Gate 3 complete:** local-nas is powered down and dormant; monitoring and
-  Grafana were migrated to pillar first.
+- **Gate 3 — complete (verified 2026-12-31):** `local-nas` was powered down on
+  2026-11-29 and moved to `dormantConfigurations` (D-20); monitoring and
+  Grafana were migrated to `pillar-of-autum` first, the 2.4 GiB Prometheus TSDB
+  was copied to pillar, and historical queries were verified. The gate is
+  closed and the black box is sealed.
 - **Monitoring:** Prometheus TSDB copied to pillar; historical queries verified;
   local-nas Prometheus/Grafana are no longer live.
 - **LiteLLM:** active on pillar `:4000`; database and Prisma disabled by user

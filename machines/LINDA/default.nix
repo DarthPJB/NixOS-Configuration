@@ -570,11 +570,10 @@ in
       enable = true;
       apiKeyFile = config.secrix.system.secrets.nvidia-ai-token.decrypted.path;
     };
-    #  LLM-CORE must be updated to support generic provider names  
-    #  providers.anthropic = {
-    #    enable = true;
-    #    apiKeyFile = config.secrix.system.secrets.anthropic-ai-token.decrypted.path; 
-    #  };
+    providers.anthropic = {
+      enable = true;
+      apiKeyFile = config.secrix.system.secrets.anthropic-ai-token.decrypted.path;
+    };
     # Goal is configured for both OpenCode generations by separate Nix-built
     # server configs. Preserve the existing V2 CLI preferences when the goal
     # plugin is added to cli.json.
@@ -589,6 +588,12 @@ in
       };
       animations = true;
     };
+    # Nix-authoritative web-UI settings: served read-only at
+    # GET /api/web-settings and overlaid by the web app on every load (theme,
+    # colour scheme, inbox layout, notification toggles and sounds). Capture
+    # from the live browser with capture-web-settings.py; UI edits are
+    # session-only and revert on reload.
+    webSettings = import ./web-settings.nix;
   };
 
   # ── Feedback beat — the second stream (see beats.nix) ────────────────

@@ -12,7 +12,6 @@
   };
   environment.systemPackages = with pkgs; [
     # LLM tooling tracks llm-flake via the llm-flake module arg.
-    llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.cursor-agent
     llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.grok
     llm-flake.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
     # # operation CLI tracks the operation flake via the operation module arg.
