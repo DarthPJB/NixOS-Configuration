@@ -94,23 +94,28 @@ let
   # ollama-local-models hardlinks the canonical source into
   # /speed-storage/ollama/local, imports the base tag if missing, and replaces
   # the content-addressed blob with a symlink to that hardlink. The source
-  # inode must be owned by ollama (e.g. `sudo chown ollama:users <source>`);
-  # group users + mode 660 keeps John88 write access. These names are excluded
-  # from the model loader because they are not registry-pullable.
-  localBaseModels = [
-    {
-      name = "linda-ornith15-9b-nix-q4";
-      source = "/speed-storage/bargman-tech/nix-training/work/gguf/ornith15-9b-nix-q4_k_m.gguf";
-      path = "/speed-storage/ollama/local/ornith15-9b-nix-q4_k_m.gguf";
-      sha256 = "13726114a7de13e4433ca0821268ce156454a0fbbc28186824aa79372afe0597";
-    }
-    {
-      name = "linda-ornith15-9b-builders-r3";
-      source = "/speed-storage/bargman-tech/nix-training/work/variants/builders-r3/gguf/builders-r3-q4_k_m.gguf";
-      path = "/speed-storage/ollama/local/builders-r3-q4_k_m.gguf";
-      sha256 = "677e0311e3ff972a1f25f90951a763d16b64846a90541df248a72bbd77c104d2";
-    }
-  ];
+  # inode is chowned to ollama by ollama-local-models-ownership, so no manual
+  # sudo chown is needed. These names are excluded from the model loader
+  # because they are not registry-pullable.
+  #
+  # The list is derived from the profile catalogue: a profile that declares
+  # `gguf` owns its base tag. Do not add a second hand list here.
+  localBaseGgufs = lib.foldl'
+    (acc: p:
+      if builtins.hasAttr p.base acc then
+        if acc.${p.base} == p.gguf then acc
+        else throw "linda-ollama-models.nix: conflicting gguf for base ${p.base}"
+      else acc // { ${p.base} = p.gguf; })
+    { }
+    (lib.filter (p: p ? gguf) (lib.attrValues profiles));
+  localBaseModels = lib.mapAttrsToList
+    (base: gguf: {
+      name = base;
+      source = gguf.source;
+      path = gguf.path or "${catalogueStore}/local/${baseNameOf gguf.source}";
+      inherit (gguf) sha256;
+    })
+    localBaseGgufs;
 
   localBaseTags = map (m: m.name) localBaseModels;
   pullableBases = lib.subtractLists localBaseTags
@@ -507,6 +512,31 @@ in
                 $rm -f "$blob"
                 $ln -s "$gguf" "$blob"
               fi
+            fi
+          '') localBaseModels)}
+        '';
+      };
+
+      # Hands the local GGUF sources to the ollama user before import.
+      # ollama create chtimes the hardlinked blob, so the inode must be owned
+      # by ollama; this replaces the manual `sudo chown ollama:users <gguf>`.
+      ollama-local-models-ownership = {
+        description = "Give local GGUF sources ollama ownership";
+        wantedBy = [ "ollama-local-models.service" ];
+        partOf = [ "ollama-local-models.service" ];
+        before = [ "ollama-local-models.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          set -euo pipefail
+          chown=${lib.getExe' pkgs_llm.coreutils "chown"}
+          chmod=${lib.getExe' pkgs_llm.coreutils "chmod"}
+          ${lib.concatStrings (map (m: ''
+            if [ -f ${lib.escapeShellArg m.source} ]; then
+              $chown ollama:users ${lib.escapeShellArg m.source}
+              $chmod 660 ${lib.escapeShellArg m.source}
             fi
           '') localBaseModels)}
         '';

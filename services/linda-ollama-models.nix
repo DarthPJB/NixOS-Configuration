@@ -18,6 +18,14 @@
 #
 #   daemon          which daemon serves it (linda-ollama-daemons.nix)
 #   experimental    routed for testing, but no fleet agents are generated
+#   generation      optional: true for fine-tuned generations, so the fitness
+#                   catalogue selects them without guessing from the tag name
+#   gguf            optional: the local base GGUF behind this profile's base tag
+#                   { source = exported file; sha256 = content hash;
+#                     path = optional staged path, default is the source
+#                     basename under /speed-storage/ollama/local }
+#                   services/ollama.nix derives localBaseModels from these, so
+#                   the base tag, blob hash and profile cannot skew.
 #
 # Each daemon has its own scheduler and store, so the same base can be resident
 # on CPU and GPU at once. Within one daemon, tags sharing a base share a runner:
@@ -53,6 +61,11 @@
     tag = "linda-ornith15-9b-nix-A-128k";
     daemon = "cuda";
     base = "linda-ornith15-9b-nix-q4";
+    gguf = {
+      source = "/speed-storage/bargman-tech/nix-training/work/gguf/ornith15-9b-nix-q4_k_m.gguf";
+      sha256 = "13726114a7de13e4433ca0821268ce156454a0fbbc28186824aa79372afe0597";
+    };
+    generation = true;
     numCtx = 131072;
     numThread = 38;
     maxOutputTokens = 4096;
@@ -65,6 +78,11 @@
     tag = "linda-ornith15-9b-nix-B-128k";
     daemon = "cuda";
     base = "linda-ornith15-9b-builders-r3";
+    gguf = {
+      source = "/speed-storage/bargman-tech/nix-training/work/variants/builders-r3/gguf/builders-r3-q4_k_m.gguf";
+      sha256 = "677e0311e3ff972a1f25f90951a763d16b64846a90541df248a72bbd77c104d2";
+    };
+    generation = true;
     numCtx = 131072;
     numThread = 38;
     maxOutputTokens = 4096;

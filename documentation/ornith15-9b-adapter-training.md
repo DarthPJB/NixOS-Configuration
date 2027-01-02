@@ -313,13 +313,22 @@ and the converter must know the qwen35 architecture (check llama.cpp support fir
 
 ### Catalogue entry
 
-Once the tag exists on LINDA, add it to `services/linda-ollama-models.nix` so
-LiteLLM and the fleet matrix pick it up automatically:
+Add the profile to `services/linda-ollama-models.nix` so Ollama, LiteLLM and
+the fleet matrix pick it up from one place. A profile that declares `gguf`
+also declares its local base tag: `services/ollama.nix` derives
+`localBaseModels` from it, so the base tag, blob hash and profile cannot
+skew, and `ollama-local-models-ownership` hands the source file to the
+`ollama` user (no manual `sudo chown`):
 
 ```nix
   linda-ornith15-9b-nix-128k = {
     tag = "linda-ornith15-9b-nix-128k";
     base = "linda-ornith15-9b-nix-q4";   # imported GGUF wrapped as a base tag
+    gguf = {
+      source = "/speed-storage/bargman-tech/nix-training/work/gguf/ornith15-9b-nix-q4_k_m.gguf";
+      sha256 = "13726114a7de13e4433ca0821268ce156454a0fbbc28186824aa79372afe0597";
+    };
+    generation = true;                  # fitness picks it up without tag guessing
     numCtx = 131072;
     numThread = 38;
     maxOutputTokens = 4096;
@@ -329,6 +338,10 @@ LiteLLM and the fleet matrix pick it up automatically:
     sampling = { temperature = 0.6; topP = 0.95; topK = 20; minP = 0.0; presencePenalty = 0.0; repeatPenalty = 1.0; };
   };
 ```
+
+The host change is the deployment step: review the diff and rebuild. The
+`ollama create` / profile services then run at boot (or on daemon restart),
+and LiteLLM plus the agents are regenerated from the same catalogue.
 
 Caution: `ollama-create-profiles` recreates every non-clone tag from a
 Modelfile on each Ollama start. A fine-tuned model must be imported as a
