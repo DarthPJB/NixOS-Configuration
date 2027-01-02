@@ -34,32 +34,233 @@ Consolidated reference for operational procedures, security model, and secret ma
 
 ---
 
-## Fold-Down Runbook (2026-11-28, LDR-001 D-13)
+## Fold-Down Runbook (2026-11-28, LDR-001 D-13/D-14/D-15)
 
-> **ACTIVE.** The fleet is folding down to the onsite–offsite pair
-> `local-nas` // `remote-worker`. Full doctrine, service matrix, and open
-> decisions: [`documentation/folddown-and-transit.md`](./folddown-and-transit.md).
-> The frozen reference is `jb/phase-C` @ `a555af0`; decommissioning runs on
+> **ACTIVE.** Minimal scenario: **`pillar-of-autum` + `display-1` +
+> `cortex-alpha` + `terminal-zero`**. `LINDA` is the primary compute host and
+> last-stand virtualiser (on demand); `pillar-of-autum` // `remote-worker` are
+> the live pair, and `local-nas` becomes the data/telemetry black box. Full
+> doctrine and open decisions:
+> [`documentation/folddown-and-transit.md`](./folddown-and-transit.md).
+> Frozen reference: `jb/phase-C` @ `a555af0`; work runs on
 > `folddown/decommission`. **No deploys or golden regeneration on the frozen
-> revision.**
+> revision.** Code-level commit sequence:
+> `opencode/plans/folddown-decommission-PLAN.md` § “Code change sequence —
+> next commits”.
 
-**Gate order — do not reorder:**
+### Minimal-scenario set
 
-1. **Preserve.** Tag/bundle the repo; verify key custody; export Nextcloud and
-   MinIO/B2 archives to `local-nas`; pull `gaming-host-1` final backups. Verify
-   with `rclone check` before disabling any upload timer.
-2. **Replace the hub.** Stand up DNS/DHCP/WireGuard on `local-nas` (or the ISP
-   router), test from outside, then retire `cortex-alpha`.
-3. **Retire workstations.** Move LINDA data, archive the Windows VM estate,
-   adapt `terminal-zero` (or upgrade `display-1`), then shut down `LINDA` and
-   `terminal-nx-01`.
-4. **Late terminations.** `remote-builder` at the end of the ≥ 1-month window;
-   `gaming-host-1` after backup verification.
-5. **Clean.** Remove stale DDNS records; revoke tokens; wipe disks before
-   disposal; record the final seed manifest.
+| System | Role in the minimum | Low-power posture |
+|---|---|---|
+| `cortex-alpha` | LAN router/NAT/firewall, DHCP/DNS, WireGuard hub | Mobile-data WAN fallback; local DNS cache; low TTL |
+| `pillar-of-autum` | Local web gateway, TLS/ACME, LiteLLM **control** `:4000`, Open-WebUI `:8081`, **Prometheus `:8080`/Grafana `:3101`** | No local inference; reduced scrape set |
+| `display-1` | Minimal display/kiosk/console | Lowest-power display path |
+| `terminal-zero` | Operator fallback computing/console | On-demand; local console before WAN |
+| `terminal-nx-01` | High-priority retained workstation | On-demand |
+| `LINDA` | Inference/heavy compute, last-stand virtualiser, VM/data estate | **On demand** — no autostart model loads or heavy VMs |
+| `remote-worker` | Primary offsite web/ACME pair; client sites; forge optional | Maintained; client scope untouched |
+| `print-controller` | Klipper printing | Low-power standby; currently offline |
+| `remote-builder` | CI/cache | Medium priority; retained |
+| `local-nas` | **System archival black box** | **Powered down and dormant (D-20)**; Gitea/Nextcloud data expendable (D-19); never wipe |
+
+### Remaining active systems by location
+
+Active = still in `nixosConfigurations`; live status observed 2026-11-29.
+
+**Onsite:** `cortex-alpha` (online), `pillar-of-autum` (online), `LINDA`
+(online/on demand), `display-1` (online; display-console only; frozen final
+image), `terminal-nx-01` (online), `display-2` (offline), `terminal-zero`
+(online, current generation, degraded by rclone obsidian lock;
+network/WG/DNS/web pass), `print-controller` (offline/standby), `arm-builder`
+(offline; final display-1 build wave, then cold-retain).
+
+**Offsite:** `remote-worker` (online), `remote-builder` (online),
+`cluster-box` (offline; external/unmanaged).
+
+**Dormant/powered down:** `local-nas` (off), `alpha-one` (off), `alpha-three`
+(off), `gaming-host-1` (retired; powered off), `alpha-two`, `storage-array`,
+`display-0` (off).
+
+`beta-one`, `arm-bootstrap`, `x86-bootstrap`, and `bargman-greeter-vm` are
+build/test configurations, not fleet runtime systems.
+
+### Grafana authentication
+
+Deployed 2026-11-29:
+
+- Local break-glass admin: `admin`, password from
+  `secrets/grafana-admin-password` via the Grafana file provider.
+- LDAP login: declarative `/etc/grafana/ldap.toml` and `auth.ldap` config in
+  `services/prometheus.nix`.
+- LDAP users receive **Viewer**; local admin remains the administrative account.
+- LDAP directory requires `uid` and `mail`; `DarthPJB` has
+  `mail: darthpjb@gmail.com`.
+- Access was confirmed through Grafana after deployment.
+
+Check/operate:
+
+```bash
+ssh -p 1108 deploy@pillar-of-autum \
+  'systemctl status grafana --no-pager; journalctl -u grafana -n 50 --no-pager'
+```
+
+`/etc/grafana/ldap.toml` is generated from the Nix configuration. Do not edit it
+on the host.
+
+### Current gate status
+
+- **Gate 1:** monitoring and TSDB copy done; `terminal-zero` is on the current
+  generation with network/WG/DNS/web validated, but degraded by a failed
+  `rclone-sync-obsidian-v3` stale lock; console validation and O-1/O-9 remain.
+  `display-1` final image is pending the arm-builder final build wave.
+- **Gate 2:** LiteLLM/UI and alpha-three done; optional Gitea/Open-WebUI/
+  Nextcloud cleanup remains.
+- **Gate 3:** complete — local-nas powered down and dormant.
+- **Gate 4:** pair test pending.
+- **Gate 5:** `gaming-host-1` powered off and retired; DNS/backup confirmation
+  pending. `display-1` is frozen as the final display image; release
+  `arm-builder` to cold-restorable status after that image is validated.
+- **Gate 6:** cleanup, token revocation, final seed manifest, and second offline
+  copy pending.
+
+### Display-1 final image (D-21)
+
+`display-1` is display/console-only. Do **not** add it to
+`nix.buildMachines`; use `nix-shell`/`nix-env` with public caches for package
+additions.
+
+The display stack is declarative in `machines/display-1/default.nix`:
+
+- `display-1-stack.service` starts Grafana (`fleet-cpu-disk-light`) in the
+  first LibreWolf window;
+- it waits for the window, issues `i3-msg split v`, then runs
+  `vlc /nix/store/6vwr7r6ia9l504j51psgapji79k3q0k3-video-mix` in the second
+  window;
+- VLC ignores the non-media `.sh` helper in that directory;
+- terminal autostart is disabled to preserve the two-window layout;
+- the TBD URL is not part of this two-window stack; it would require a third
+  window or replacing the VLC window.
+
+`videoPath` uses `builtins.appendContext` to retain the prefetched store-path
+dependency without `builtins.storePath`, so pure evaluation works. Evaluate
+without building:
+
+```bash
+nix eval --raw \
+  '.#nixosConfigurations.display-1.config.system.build.toplevel.drvPath' \
+  --option builders ''
+```
+
+While `arm-builder` is powered for its final build wave, build the display-1
+SD image and toplevel on a host that has arm-builder registered:
+
+```bash
+nix build .#packages.aarch64-linux.display-1 --no-link --print-out-paths
+nix build .#nixosConfigurations.display-1.config.system.build.toplevel \
+  --no-link --print-out-paths
+```
+
+Archive the image path, toplevel closure, checksums, and the exact commit as the
+**last working image**. Validate on display-1:
+
+- boots and reaches the graphical console;
+- exactly two windows, tiled vertically;
+- the top window is LibreWolf/Grafana `fleet-cpu-disk-light`;
+- the bottom window is VLC playing the prefetched `video-mix` directory;
+- the terminal service is intentionally not autostarted;
+- WireGuard, DNS, and LAN web access work;
+- no failed units;
+- `nix-shell -p hello --run hello` works from public caches.
+
+After validation, release `arm-builder` from active duty and retain its config,
+image/closure, and keys as a cold-restorable builder. Do not wipe it.
+
+### Low-power / low-bandwidth rules
+
+- Start `LINDA` for a job, then release it; do not leave Ollama or heavy VMs
+  resident.
+- Keep pillar’s Ollama manual and single-model; do not run local inference on
+  the gateway.
+- Cortex must boot and route with a mobile WAN (USB tether/4G-5G) and no
+  external DNS dependency.
+- Disable or slow rclone syncs, Prometheus scrapes, Grafana, CI runners, print,
+  ARM builds, and model pulls during the minimal window.
+- Prometheus runs on pillar at `:8080` (LiteLLM moves to `:4000`) with a
+  retention/size cap and reduced scrape set; local-nas stays off.
+- Respect the data cap (O-9); stage updates/archives deliberately; compress.
+- Power profile, idle disk spin-down, unused radios/GPU off, display blanking.
+- Local console on `display-1`/`terminal-zero` must work without LAN or WAN.
+
+### WireGuard restoration invariant (D-18)
+
+`cortex-alpha` is the restoration anchor. Keep all WireGuard keys and peer
+authorisations valid for routing:
+
+- Do **not** delete or rotate `secrets/public_keys/wireguard/*`,
+  `secrets/private_keys/wireguard/*`, or peer entries in `topology/*.json`.
+- Do **not** move `cortex-alpha` to dormant or remove its topology.
+- Bring up cortex DNS and outbound networking first, then the hub.
+- Verify the hub peer set before/after a release:
+  `ssh -p 1108 deploy@cortex-alpha 'sudo wg show wireg0 peers | wc -l'`
+  (currently **19**).
+- Restoration test: bring up a retained peer, confirm handshake/allowed IPs,
+  then leave the peer set intact.
+
+### Gate order — do not reorder
+
+1. **Gate 0 — Preserve and verify.** Tag/bundle the repo; verify key custody;
+   export non-expendable Nextcloud/MinIO/B2 archives; verify backup integrity
+   with `rclone check` and checksum manifests; pull `gaming-host-1` final
+   backups; inventory the local-nas telemetry (Prometheus TSDB, Grafana DB).
+   **Local-nas Gitea/Nextcloud data is expendable (D-19) and needs no export.**
+   Stop uploads only after verification.
+2. **Gate 1 — Minimal set and monitoring.** Prepare `cortex-alpha` (including
+   mobile-data WAN), `pillar-of-autum` (gateway + LiteLLM control + Open-WebUI
+   + **Prometheus/Grafana**), `display-1`, and `terminal-zero`. Stand up pillar
+   Prometheus `:8080` with a reduced scrape set; then stop local-nas
+   Prometheus, copy `/var/lib/prometheus2/data` (2.4 GiB) to pillar, restore
+   ownership, start and verify historical queries (D-16). Verify monitoring
+   works without local-nas.
+3. **Gate 2 — Services and database consolidation.** Move inference/heavy
+   processing to `LINDA`; move LiteLLM/Open-WebUI from `alpha-three` to
+   `pillar-of-autum` (`:4000`/`:8081`); **keep LDAP on `cortex-alpha`**; retire
+   Nextcloud; release `alpha-three` after cutover; retain LINDA’s VM estate.
+   **Gitea migration is not required for the black box; local-nas Gitea data is
+   expendable (D-19).**
+4. **Gate 3 — local-nas black box — complete.** `local-nas` was powered down on
+   2026-11-29 and moved to `dormantConfigurations` (D-20); retain **all**
+   disks/arrays as the full-retention system archive. Never wipe or repurpose.
+   Loss of local-nas Gitea/Nextcloud data is accepted under D-19.
+5. **Gate 4 — Pair.** Maintain `remote-worker` as primary; if it fails, allow
+   `pillar-of-autum` to subsume it as the general local nginx gateway (O-10).
+6. **Gate 5 — Releases.** `gaming-host-1` after backup verification;
+   `alpha-one` mothballed in-tree; `remote-builder` retained medium priority;
+   `terminal-nx-01` retained high priority; printer in low-power standby.
+7. **Gate 6 — Clean.** Remove stale DDNS records; revoke tokens; wipe disks
+   before disposal; record the final seed manifest. **Verify the WireGuard
+   peer set before and after every release** (D-18).
+
+### Acceptance tests
+
+- With only the four minimum systems powered: LAN DHCP/DNS, WireGuard, internal
+  web UI, local console, and monitoring (pillar) all work.
+- After the TSDB copy: pillar returns historical queries spanning the
+  2026-11-12 → 2026-11-28 blocks.
+- With `local-nas` powered off: Prometheus `:8080`/Grafana and LiteLLM
+  `:4000` continue; missing local-nas targets are expected, not alerts.
+- Gitea is reachable on `remote-worker`; LDAP authentication comes from
+  `cortex-alpha`; Nextcloud is retired.
+- After every release, `wg show wireg0` still lists the authorised peers
+  (currently 19).
+- With `LINDA` added: inference and the last-stand VM start on demand.
+- With the WAN removed: cortex fails over to mobile data; internal services
+  remain reachable; cert renewals defer cleanly.
+- With the data cap applied: no unbounded sync/model pull; services respond
+  within their timeouts.
 
 **Do not:** cancel Backblaze B2 (paid up; offsite copy), delete machine
-configs/topology/goldens from the frozen branch, or run `nix flake update`.
+configs/topology/goldens from the frozen branch, run `nix flake update`, or
+wipe/repurpose `local-nas` — it is the data/telemetry black box.
 Maintenance schedule above is **suspended** for the duration of the fold-down.
 
 ---
@@ -191,7 +392,7 @@ nix run .#secrix edit secrets/existing_file -- -i ~/.ssh/id_ed25519
 | `secrets/rclone-b2-config-file` | rclone B2 offsite config | active — consumed by `topology/local-nas.json` B2 replication targets. **B2 is paid up and retained as the offsite copy during fold-down (D-13).** |
 | `secrets/b2_master_sync_token` | Backblaze B2 master application key | **Held in reserve (intentional, user decision 2026-10-05)** — not referenced by config today; retained for future use (e.g. bucket lifecycle management, account-level tooling). Do NOT delete as "orphan". |
 | `secrets/github_org_runner_token`, `secrets/github_runner_token*`, `secrets/gitlab-PAT-token` | CI runner registration | **Late termination (≥ 1 month, D-13)** — revoke after `remote-builder` retirement. |
-| `secrets/general-xai-key`, `secrets/openrouter-*`, `secrets/litellm-openai-env`, `secrets/*-openCODE-token` | LLM/API credentials | **Review and revoke** during fold-down; not required by the seed pair. |
+| `secrets/general-xai-key`, `secrets/openrouter-*`, `secrets/litellm-openai-env`, `secrets/*-openCODE-token` | LLM/API credentials | **Review and revoke** during fold-down; not required by the live pair. |
 | `secrets/cache-priv-key` | cache signing key (in-house cache; harmonia, ex-nix-serve) | active — `services/nix-cache-serve.nix` |
 | `secrets/gandi_dns01_token` | Gandi DNS-01 ACME | active |
 | `secrets/public_keys/wireguard/wg_*_pub` | WireGuard public keys | active |

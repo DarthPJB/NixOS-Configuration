@@ -22,9 +22,66 @@
     "interfaces": {
       "wireg0": {
         "tcp": [
+          443,
+          8080,
+          3101,
           11434
         ]
       }
     }
+  },
+  "vhosts": {
+    "prometheus.johnbargman.net": [
+      {
+        "proxy_to": "10.88.127.110:8080",
+        "proxy_headers": true,
+        "acme": {
+          "host": "johnbargman.net"
+        },
+        "forceSSL": true,
+        "listenAddresses": [
+          "10.88.127.110"
+        ]
+      }
+    ],
+    "grafana.johnbargman.net": [
+      {
+        "proxy_to": "10.88.127.110:3101",
+        "proxy_headers": true,
+        "acme": {
+          "host": "johnbargman.net"
+        },
+        "forceSSL": true,
+        "listenAddresses": [
+          "10.88.127.110"
+        ]
+      }
+    ],
+    "agentic-gateway.johnbargman.net": [
+      {
+        "proxy_to": "127.0.0.1:4000",
+        "proxy_headers": true,
+        "acme": {
+          "host": "johnbargman.net"
+        },
+        "forceSSL": true,
+        "listenAddresses": [
+          "10.88.127.110"
+        ]
+      }
+    ],
+    "ollama.johnbargman.net": [
+      {
+        "proxy_to": "127.0.0.1:8081",
+        "proxy_headers": true,
+        "acme": {
+          "host": "johnbargman.net"
+        },
+        "forceSSL": true,
+        "listenAddresses": [
+          "10.88.127.110"
+        ]
+      }
+    ]
   }
 }

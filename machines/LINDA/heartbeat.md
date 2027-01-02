@@ -1,0 +1,1 @@
+Update the file /speed-storage/heartbeat.timestamp so that its entire contents are the current date and time in ISO 8601 format. Create the file if it does not exist. Then reply with the timestamp you wrote and nothing else.

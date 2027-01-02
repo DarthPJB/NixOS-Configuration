@@ -86,11 +86,7 @@
         "matrix": {
           "machine": [
             "LINDA",
-            "alpha-one",
-            "alpha-three",
             "cortex-alpha",
-            "gaming-host-1",
-            "local-nas",
             "pillar-of-autum",
             "remote-builder",
             "remote-worker",
@@ -235,11 +231,7 @@
           "description": "Machine to deploy",
           "options": [
             "LINDA",
-            "alpha-one",
-            "alpha-three",
             "cortex-alpha",
-            "gaming-host-1",
-            "local-nas",
             "pillar-of-autum",
             "remote-builder",
             "remote-worker",

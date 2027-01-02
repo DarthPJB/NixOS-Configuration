@@ -16,6 +16,8 @@
     wantedBy = [ "graphical-session.target" ];
     serviceConfig = {
       Restart = "always";
+      StandardOutput = "null";
+      StandardError = "null";
       ExecStart = ''
          ${lib.getExe pkgs.xwinwrap}  -ni -fs -s -st -sp -b -nf -ov -- ${lib.getExe' pkgs.xterm "xterm"} -into WID -geometry 1920x1080 -bg black -e ${lib.getExe pkgs.bottom}
         # ${pkgs.xwinwrap}/bin/xwinwrap -ov -fs -- ${pkgs.xscreensaver}/libexec/xscreensaver/atlantis -root -window-id WID

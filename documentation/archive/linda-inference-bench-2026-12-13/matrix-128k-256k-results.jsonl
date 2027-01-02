@@ -1,0 +1,259 @@
+{
+  "ts": "2026-12-13T07:15:30+00:00",
+  "model": "qwen4:35b-a3b",
+  "ctx": 131072,
+  "load_seconds": 48.853486354,
+  "decode": {
+    "tokens": 200,
+    "seconds": 19.996592,
+    "tok_per_s": 10.001704290411086,
+    "wall_ms": 69592
+  },
+  "short_prompt": {
+    "tokens": 40,
+    "seconds": 0.725201,
+    "tok_per_s": 55.15712195653343
+  },
+  "prefill": {
+    "tokens": 106297,
+    "seconds": 1744.904267,
+    "tok_per_s": 60.91852831717558,
+    "wall_ms": 1745220,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "37678082946",
+    "context_length": "131072",
+    "cgroup_before": 25772032,
+    "cgroup_peak": 29771575296,
+    "cgroup_after": 29804900352
+  },
+  "pressure": {
+    "arc_before": 66891408872,
+    "swap_used_kb_before": 29875716,
+    "mem_available_kb_before": 40455788
+  },
+  "release_seconds": 3.085
+}
+{
+  "ts": "2026-12-13T08:44:46+00:00",
+  "model": "ornith-1.5:9b",
+  "ctx": 131072,
+  "load_seconds": 8.354661677,
+  "decode": {
+    "tokens": 200,
+    "seconds": 16.444205,
+    "tok_per_s": 12.162339255683081,
+    "wall_ms": 25208
+  },
+  "short_prompt": {
+    "tokens": 28,
+    "seconds": 0.391606,
+    "tok_per_s": 71.50043666338105
+  },
+  "prefill": {
+    "tokens": 106285,
+    "seconds": 1772.670867,
+    "tok_per_s": 59.95754879182544,
+    "wall_ms": 1773088,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "11233677801",
+    "context_length": "131072",
+    "cgroup_before": 26914816,
+    "cgroup_peak": 12174942208,
+    "cgroup_after": 12253638656
+  },
+  "pressure": {
+    "arc_before": 60799189232,
+    "swap_used_kb_before": 29578364,
+    "mem_available_kb_before": 43801916
+  },
+  "release_seconds": 1.219
+}
+{
+  "ts": "2026-12-13T10:12:13+00:00",
+  "model": "ornith-1.5:9b",
+  "ctx": 262144,
+  "load_seconds": 11.137083473,
+  "decode": {
+    "tokens": 200,
+    "seconds": 15.950749,
+    "tok_per_s": 12.538596149936282,
+    "wall_ms": 27494
+  },
+  "short_prompt": {
+    "tokens": 28,
+    "seconds": 0.387221,
+    "tok_per_s": 72.3101278081509
+  },
+  "prefill": {
+    "tokens": 212558,
+    "seconds": 5204.147005,
+    "tok_per_s": 40.8439653598909,
+    "wall_ms": 5204904,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "16065516009",
+    "context_length": "262144",
+    "cgroup_before": 30019584,
+    "cgroup_peak": 17015885824,
+    "cgroup_after": 17064124416
+  },
+  "pressure": {
+    "arc_before": 31071242600,
+    "swap_used_kb_before": 29213140,
+    "mem_available_kb_before": 73082032
+  },
+  "release_seconds": 1.789
+}
+{
+  "ts": "2026-12-13T11:23:22+00:00",
+  "model": "qwen4:35b-a3b",
+  "ctx": 262144,
+  "load_seconds": 26.22972573,
+  "decode": {
+    "tokens": 200,
+    "seconds": 18.67535,
+    "tok_per_s": 10.709303975561369,
+    "wall_ms": 45790
+  },
+  "short_prompt": {
+    "tokens": 40,
+    "seconds": 0.86047,
+    "tok_per_s": 46.48622264576336
+  },
+  "prefill": {
+    "tokens": 212570,
+    "seconds": 4206.146959,
+    "tok_per_s": 50.53793937112886,
+    "wall_ms": 4206640,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "38706075399",
+    "context_length": "262144",
+    "cgroup_before": 30830592,
+    "cgroup_peak": 35047559168,
+    "cgroup_after": 35105296384
+  },
+  "pressure": {
+    "arc_before": 10306810000,
+    "swap_used_kb_before": 29550380,
+    "mem_available_kb_before": 93788424
+  },
+  "release_seconds": 3.638
+}
+{
+  "ts": "2026-12-13T12:53:24+00:00",
+  "model": "qwen3.8:27b",
+  "ctx": 131072,
+  "load_seconds": 21.65380853,
+  "decode": {
+    "tokens": 200,
+    "seconds": 30.817795,
+    "tok_per_s": 6.489756973203307,
+    "wall_ms": 53828
+  },
+  "short_prompt": {
+    "tokens": 28,
+    "seconds": 1.339842,
+    "tok_per_s": 20.89798647900275
+  },
+  "prefill": {
+    "tokens": 106285,
+    "seconds": 5330.915794,
+    "tok_per_s": 19.93747493059726,
+    "wall_ms": 5331492,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "18946918970",
+    "context_length": "131072",
+    "cgroup_before": 34824192,
+    "cgroup_peak": 30102196224,
+    "cgroup_after": 30083665920
+  },
+  "pressure": {
+    "arc_before": 5238109792,
+    "swap_used_kb_before": 32860296,
+    "mem_available_kb_before": 102098500
+  },
+  "release_seconds": 2.881
+}
+{
+  "ts": "2026-12-13T17:12:12+00:00",
+  "model": "qwen3.8:27b",
+  "ctx": 262144,
+  "load_seconds": 25.950765175,
+  "decode": {
+    "tokens": 200,
+    "seconds": 30.058356,
+    "tok_per_s": 6.653723843047171,
+    "wall_ms": 57383
+  },
+  "short_prompt": {
+    "tokens": 28,
+    "seconds": 1.349841,
+    "tok_per_s": 20.743183826835903
+  },
+  "prefill": {
+    "tokens": 212558,
+    "seconds": 15452.388972,
+    "tok_per_s": 13.75567236788815,
+    "wall_ms": 15453419,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "20020660794",
+    "context_length": "262144",
+    "cgroup_before": 29212672,
+    "cgroup_peak": 39262924800,
+    "cgroup_after": 37847146496
+  },
+  "pressure": {
+    "arc_before": 5791616816,
+    "swap_used_kb_before": 34449328,
+    "mem_available_kb_before": 103922864
+  },
+  "release_seconds": 3.953
+}
+{
+  "ts": "2026-12-13T18:01:42+00:00",
+  "model": "nemotron-3.5-bolt:74b-a9b",
+  "ctx": 131072,
+  "load_seconds": 20.725424197,
+  "decode": {
+    "tokens": 200,
+    "seconds": 27.980277,
+    "tok_per_s": 7.147892066972746,
+    "wall_ms": 50135
+  },
+  "short_prompt": {
+    "tokens": 34,
+    "seconds": 1.401047,
+    "tok_per_s": 24.267565613430527
+  },
+  "prefill": {
+    "tokens": 109833,
+    "seconds": 2903.145116,
+    "tok_per_s": 37.83241815735676,
+    "wall_ms": 2904161,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "3732007811",
+    "context_length": "131072",
+    "cgroup_before": 22466560,
+    "cgroup_peak": 30681927680,
+    "cgroup_after": 30676213760
+  },
+  "pressure": {
+    "arc_before": 5429753592,
+    "swap_used_kb_before": 34962608,
+    "mem_available_kb_before": 105790712
+  },
+  "release_seconds": 2.783
+}

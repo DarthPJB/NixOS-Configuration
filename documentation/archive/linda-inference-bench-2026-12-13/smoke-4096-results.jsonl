@@ -1,0 +1,148 @@
+{
+  "ts": "2026-12-13T07:57:11+00:00",
+  "model": "ornith-1.5:9b",
+  "ctx": 4096,
+  "load_seconds": 5.854829235,
+  "decode": {
+    "tokens": 200,
+    "seconds": 16.570508999,
+    "tok_per_s": 12.069635278679106,
+    "wall_ms": 22869
+  },
+  "short_prompt": {
+    "tokens": 28,
+    "seconds": 0.425841,
+    "tok_per_s": 65.75224085985144
+  },
+  "prefill": {
+    "tokens": 3332,
+    "seconds": 30.23856,
+    "tok_per_s": 110.19043234863035,
+    "wall_ms": 30299,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "6187856689",
+    "context_length": "4096",
+    "cgroup_before": 26824704,
+    "cgroup_peak": 7222755328,
+    "cgroup_after": 7276298240
+  },
+  "pressure": {
+    "arc_before": 17225545640,
+    "swap_used_kb_before": 29666428,
+    "mem_available_kb_before": 84593140
+  },
+  "release_seconds": 0.716
+}
+{
+  "ts": "2026-12-13T07:59:46+00:00",
+  "model": "qwen3.8:27b",
+  "ctx": 4096,
+  "load_seconds": 17.713356225,
+  "decode": {
+    "tokens": 200,
+    "seconds": 31.500507,
+    "tok_per_s": 6.349104158863221,
+    "wall_ms": 50759
+  },
+  "short_prompt": {
+    "tokens": 28,
+    "seconds": 1.529033,
+    "tok_per_s": 18.31222740123987
+  },
+  "prefill": {
+    "tokens": 3332,
+    "seconds": 99.306051,
+    "tok_per_s": 33.552839594839995,
+    "wall_ms": 99444,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "17415924610",
+    "context_length": "4096",
+    "cgroup_before": 29237248,
+    "cgroup_peak": 19378540544,
+    "cgroup_after": 19554783232
+  },
+  "pressure": {
+    "arc_before": 17208067176,
+    "swap_used_kb_before": 29666204,
+    "mem_available_kb_before": 86470708
+  },
+  "release_seconds": 1.92
+}
+{
+  "ts": "2026-12-13T08:02:04+00:00",
+  "model": "nemotron-3.5-bolt:74b-a9b",
+  "ctx": 4096,
+  "load_seconds": 21.522262533,
+  "decode": {
+    "tokens": 200,
+    "seconds": 34.868641,
+    "tok_per_s": 5.735812875529047,
+    "wall_ms": 57961
+  },
+  "short_prompt": {
+    "tokens": 34,
+    "seconds": 1.551278,
+    "tok_per_s": 21.917412610763513
+  },
+  "prefill": {
+    "tokens": 3448,
+    "seconds": 75.167398,
+    "tok_per_s": 45.87095059483102,
+    "wall_ms": 75280,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "2643271351",
+    "context_length": "4096",
+    "cgroup_before": 31748096,
+    "cgroup_peak": 27467685888,
+    "cgroup_after": 27610882048
+  },
+  "pressure": {
+    "arc_before": 35532665280,
+    "swap_used_kb_before": 29665224,
+    "mem_available_kb_before": 65990828
+  },
+  "release_seconds": 2.686
+}
+{
+  "ts": "2026-12-13T08:03:26+00:00",
+  "model": "qwen4:35b-a3b",
+  "ctx": 4096,
+  "load_seconds": 23.419454525,
+  "decode": {
+    "tokens": 200,
+    "seconds": 24.001823,
+    "tok_per_s": 8.33270039529914,
+    "wall_ms": 48163
+  },
+  "short_prompt": {
+    "tokens": 40,
+    "seconds": 0.725217,
+    "tok_per_s": 55.15590506014062
+  },
+  "prefill": {
+    "tokens": 3344,
+    "seconds": 28.071387,
+    "tok_per_s": 119.1248583477546,
+    "wall_ms": 28134,
+    "gen_tokens": 1
+  },
+  "resident": {
+    "size": "36556221969",
+    "context_length": "4096",
+    "cgroup_before": 30416896,
+    "cgroup_peak": 23991742464,
+    "cgroup_after": 24067031040
+  },
+  "pressure": {
+    "arc_before": 54938397336,
+    "swap_used_kb_before": 29656020,
+    "mem_available_kb_before": 44143088
+  },
+  "release_seconds": 2.356
+}
